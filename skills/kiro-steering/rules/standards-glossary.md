@@ -64,4 +64,4 @@ Hint: a name ending in develop, improve, migrate, verify, deploy, inspect, updat
 
 ## 4. Tags
 - `pcf: <scope> <hierarchy id> (<element id>)`, `~` before the id when approximate, `none` when unmatched. The 5-digit element id is the stable reference; hierarchy ids change between PCF versions.
-- Names stay noun phrases in the artifact's language; PCF verb-noun names are cited only through the tag.
+- Names stay noun phrases in the artifact's language: value-chain nodes and biz-process L1~L5 node names (sentences belong to body text and L6 rules); PCF verb-noun names are cited only through the tag.

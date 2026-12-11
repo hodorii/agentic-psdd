@@ -7,6 +7,8 @@ from lint_findings import ERROR, WARNING, Finding, markdown_files_under, read_li
 from lint_value_chain import Node
 
 BP_DEFINITION_PATTERN = re.compile(r"^#+ L1 Process:.*\((BP-[A-Za-z0-9-]+)[;)]")
+NODE_HEADING_PATTERN = re.compile(r"^#{2,6} L[1-5] [A-Za-z/]+:\s*(.+?)\s*(?:\([^()]*\))?\s*$")
+SENTENCE_ENDING_PATTERN = re.compile(r"다\.?$")
 BR_DEFINITION_PATTERN = re.compile(r"^\s*-\s+(BR-[A-Za-z0-9-]+-\d{3})\s*:")
 BR_TOKEN_PATTERN = re.compile(r"BR-[A-Za-z0-9-]+-\d{3}")
 TASK_BP_PATTERN = re.compile(r"_BizProcess:\s*(.*)")
@@ -86,3 +88,14 @@ def check_rule_prefixes(processes: dict[str, tuple[str, int]], rules: dict[str, 
         for identifier, (path, line) in rules.items()
         if identifier[len("BR-"):].rsplit("-", 1)[0] not in known_names
     ]
+
+
+def check_node_names(specs: Path, root: Path) -> list[Finding]:
+    """L1~L5 node names are noun phrases; a name ending in 다 reads as a sentence."""
+    findings = []
+    for path in markdown_files_under(specs, "biz-process.md"):
+        for number, line in enumerate(read_lines(path), start=1):
+            match = NODE_HEADING_PATTERN.match(line)
+            if match and SENTENCE_ENDING_PATTERN.search(match[1]):
+                findings.append(Finding(relative_path(path, root), number, WARNING, "node-name-noun", f"node name '{match[1]}' ends like a sentence; use a noun phrase"))
+    return findings

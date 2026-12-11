@@ -25,6 +25,7 @@ Deterministic check of `{{STEERING}}` and `{{SPECS}}`; no agent judgment. Needs 
 | stale-file, stale-node | warning | steering front matter `updated_at` or a value-chain node tag `asof` is older than `--max-age-days` before `--asof` |
 | date-format | error | `updated_at` or `asof` is not `YYYY-MM-DD` (`updated_at` may continue with a time, e.g. `2026-10-01T09:00`); a `<...>` placeholder `updated_at` is skipped |
 | kpi-unused, bp-unused, br-unused, back-link | warning | a definition nothing uses; a Unit naming a BP that no spec points back to |
+| node-name-noun | warning | a biz-process L1~L5 node name ending in `다` (reads as a sentence; names are noun phrases) |
 
 - Not detected: a value or wording in an edition that differs from the original; user viewpoint violations in a view (status codes, API names, system as subject) and wording drift inside a node; both stay text rules of `kiro-biz-process-tree`.
 
