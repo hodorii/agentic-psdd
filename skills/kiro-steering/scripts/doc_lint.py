@@ -42,6 +42,7 @@ def check_cross_references(root: Path, steering: Path, specs: Path, arguments: a
     findings += definition_findings + business_rules.check_biz_process_refs(units, processes, root, steering)
     findings += business_rules.check_task_process_tags(specs, processes, root)
     findings += business_rules.check_rule_references(specs, rules, root) + business_rules.check_rule_prefixes(processes, rules)
+    findings += business_rules.check_node_names(specs, root)
     findings += check_requirements_traceability(specs, root)
     findings += check_tree_views(root, specs)
     findings += check_review_editions(specs, root)

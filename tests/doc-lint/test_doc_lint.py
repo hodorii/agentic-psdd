@@ -38,6 +38,7 @@ EXPECTED_VIOLATION_RULES = Counter({
     ("warning", "kpi-unused"): 2,
     ("warning", "bp-unused"): 1,
     ("warning", "br-unused"): 2,
+    ("warning", "node-name-noun"): 1,
     ("warning", "back-link"): 1,
     ("warning", "stale-file"): 1,
     ("warning", "stale-node"): 1,

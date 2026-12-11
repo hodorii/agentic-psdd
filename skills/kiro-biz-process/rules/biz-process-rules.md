@@ -4,7 +4,7 @@
 
 ## 1. User perspective
 - Subject is always a **user or role** (customer, administrator, new member); the system is never the subject.
-- Verbs are user actions: enters, checks, selects.
+- Verbs are user actions: enters, checks, selects. This governs body sentences and L6 rules; L1~L5 node names are noun phrases (`{{SKILLS}}/kiro-steering/rules/standards-glossary.md` Tags).
 - System responses are written as what the user sees or receives, not "the system does".
 - Screen and UX terms use units the user perceives (screen, button, notification).
 
