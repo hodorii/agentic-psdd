@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" id="Defs_nested" targetNamespace="http://example.com/nested">
+  <process id="Proc_nested" isExecutable="false">
+    <startEvent id="S1" name="Request opened"><outgoing>F1</outgoing></startEvent>
+    <callActivity id="C1" name="Check request" calledElement="Proc_called"><incoming>F1</incoming><outgoing>F2</outgoing></callActivity>
+    <subProcess id="SP1" name="Review items">
+      <incoming>F2</incoming><outgoing>F3</outgoing>
+      <startEvent id="SPS" name="Item opened"><outgoing>G1</outgoing></startEvent>
+      <task id="SPT" name="Review item"><incoming>G1</incoming><outgoing>G2</outgoing></task>
+      <endEvent id="SPE" name="Item reviewed"><incoming>G2</incoming></endEvent>
+      <sequenceFlow id="G1" sourceRef="SPS" targetRef="SPT"/>
+      <sequenceFlow id="G2" sourceRef="SPT" targetRef="SPE"/>
+    </subProcess>
+    <boundaryEvent id="B1" name="Review late" attachedToRef="SP1"><outgoing>F4</outgoing><timerEventDefinition id="TD1"/></boundaryEvent>
+    <endEvent id="E1" name="Request closed"><incoming>F3</incoming></endEvent>
+    <endEvent id="E2" name="Request escalated"><incoming>F4</incoming></endEvent>
+    <sequenceFlow id="F1" sourceRef="S1" targetRef="C1"/>
+    <sequenceFlow id="F2" sourceRef="C1" targetRef="SP1"/>
+    <sequenceFlow id="F3" sourceRef="SP1" targetRef="E1"/>
+    <sequenceFlow id="F4" sourceRef="B1" targetRef="E2"/>
+  </process>
+</definitions>
