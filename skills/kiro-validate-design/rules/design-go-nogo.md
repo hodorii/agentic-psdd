@@ -24,6 +24,7 @@ Check the screen design documents (`kiro-spec-design` `rules/design-principles.m
 - Each DMN output text equals the outcome wording of its `BR-` rule and the reason text the screen shows; each decision input has one screen field.
 - Every end state and decision outcome of a Step diagram has the screen behavior that shows it, the empty and nothing-passed cases included.
 - Every value a screen requires is a business rule condition, and every rule condition has its input on a screen.
+- Every diagram the design or screens cite has its `.bpmn` or `.dmn` source under the feature's `diagrams/`; an image alone is NO-GO.
 - Every human task in an external organization's lane has its screen or a listed reason; every notification a screen sends is a message flow when it crosses the system boundary, and a send task with a sequence flow when it stays inside one pool.
 - The fix goes to the side that is wrong: the screen, or biz-process.md and its diagrams under the `kiro-biz-process` approval rule (`rules/biz-process-rules.md` section 6).
 

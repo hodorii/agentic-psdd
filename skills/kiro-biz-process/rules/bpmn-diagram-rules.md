@@ -13,7 +13,7 @@ Each diagram spans two drill-down levels; a level keeps its meaning from `{{SKIL
 
 - Process diagram: each L1 Process is a group around its activities. An Activity left out is named in an annotation with the reason.
 - Activity and Step diagrams: the pool is the drilled-down process, not a system side. The other side the flow exchanges messages with is a collapsed pool named as the Process diagram names that pool or lane.
-- Diagram files live in `{{SPECS}}/<feature>/diagrams/`.
+- Diagram files live in `{{SPECS}}/<feature>/diagrams/`. When diagrams are requested, the `.bpmn` and `.dmn` sources are required deliverables; a PNG or SVG is a rendering kept under the same file name stem, never alone.
 
 ## 2. Names
 - Every name is a noun phrase taken from the biz-process node it shows: pool, lane, task, event, gateway, decision.

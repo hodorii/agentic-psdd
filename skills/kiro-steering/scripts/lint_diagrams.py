@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+from glob import escape as glob_escape
 import xml.etree.ElementTree as ElementTree
 from pathlib import Path
 
@@ -10,6 +11,8 @@ from lint_findings import ERROR, WARNING, Finding, markdown_files_under, read_li
 from lint_tree_view import HEADING_ID_PATTERN
 
 DIAGRAM_SUFFIXES = (".bpmn", ".dmn")
+IMAGE_SUFFIXES = (".png", ".svg")
+DIAGRAM_FOLDER = "diagrams"
 # Every dotted segment is taken, so an unknown child (BP-x.A1.X9) is not read as its known parent.
 PROCESS_TOKEN_PATTERN = re.compile(r"BP-[A-Za-z0-9-]+(?:\.[A-Za-z0-9]+)*")
 NAMED_ELEMENTS = {
@@ -90,6 +93,25 @@ def check_diagram(path: Path, root: Path, ids: set[str]) -> list[Finding]:
     return check_references(shown_path, lines, ids) + check_names(shown_path, lines, root_element) + check_decision_tables(shown_path, lines, root_element)
 
 
+def image_files(specs: Path) -> list[Path]:
+    if not specs.is_dir():
+        return []
+    return sorted(path for path in specs.rglob("*") if path.suffix.lower() in IMAGE_SUFFIXES and path.parent.name == DIAGRAM_FOLDER and path.is_file())
+
+
+def has_source(image: Path) -> bool:
+    sources = {path.name.lower() for suffix in DIAGRAM_SUFFIXES for path in image.parent.glob(f"{glob_escape(image.stem)}.*") if path.suffix.lower() == suffix}
+    return bool(sources)
+
+
+def check_image_sources(root: Path, specs: Path) -> list[Finding]:
+    return [
+        Finding(relative_path(image, root), 1, ERROR, "diagram-source-missing", f"no {image.stem}.bpmn or {image.stem}.dmn beside it; add the source")
+        for image in image_files(specs)
+        if not has_source(image)
+    ]
+
+
 def check_diagrams(root: Path, specs: Path) -> list[Finding]:
     ids = defined_ids(specs)
-    return [finding for path in diagram_files(specs) for finding in check_diagram(path, root, ids)]
+    return [finding for path in diagram_files(specs) for finding in check_diagram(path, root, ids)] + check_image_sources(root, specs)
