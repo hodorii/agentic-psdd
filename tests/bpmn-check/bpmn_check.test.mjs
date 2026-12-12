@@ -46,6 +46,33 @@ test('moddle warnings and bpmnlint recommended findings are reported per file', 
   assert.ok(lines.every((line, index) => index === lines.length - 1 || line.startsWith(join(FIXTURES, 'flawed.bpmn'))), lines.join('\n'));
 });
 
+test('a diagram above --max-flow-nodes is an overview-size error', { skip: STATIC_SKIP }, () => {
+  const { code, lines } = runCheck('--max-flow-nodes', '1', join(FIXTURES, 'valid.bpmn'));
+  assert.equal(code, 1);
+  assert.deepEqual(rulesOf(lines), ['overview-size']);
+});
+
+test('a diagram within --max-flow-nodes passes and the option needs a positive integer', { skip: STATIC_SKIP }, () => {
+  assert.equal(runCheck('--max-flow-nodes', '30', join(FIXTURES, 'valid.bpmn')).code, 0);
+  assert.equal(runCheck('--max-flow-nodes', 'many', join(FIXTURES, 'valid.bpmn')).code, 2);
+});
+
+test('flow nodes count subprocess content, call activities and boundary events, and the cap is inclusive', { skip: STATIC_SKIP }, () => {
+  const nested = join(FIXTURES, 'nested-no-di.bpmn');
+  const FLOW_NODES = 9;
+  const sizeLines = (cap) => runCheck('--max-flow-nodes', String(cap), nested).lines.filter((line) => line.includes('[overview-size]'));
+  assert.deepEqual(sizeLines(FLOW_NODES), []);
+  const reported = sizeLines(FLOW_NODES - 1);
+  assert.equal(reported.length, 1);
+  assert.match(reported[0], new RegExp(`${FLOW_NODES} flow nodes`));
+});
+
+test('--max-flow-nodes without a value or with a flag as value is a usage error', { skip: STATIC_SKIP }, () => {
+  assert.equal(runCheck(join(FIXTURES, 'valid.bpmn'), '--max-flow-nodes').code, 2);
+  assert.equal(runCheck('--max-flow-nodes', '--strict', join(FIXTURES, 'valid.bpmn')).code, 2);
+  assert.equal(runCheck('--max-flow-nodes', '0x1e', join(FIXTURES, 'valid.bpmn')).code, 2);
+});
+
 test('unparsable DMN is an error', { skip: STATIC_SKIP }, () => {
   const { code, lines } = runCheck(join(FIXTURES, 'broken.dmn'));
   assert.equal(code, 1);
@@ -55,7 +82,7 @@ test('unparsable DMN is an error', { skip: STATIC_SKIP }, () => {
 test('a directory is searched for .bpmn and .dmn files', { skip: STATIC_SKIP }, () => {
   const { lines } = runCheck(FIXTURES);
   const files = new Set(lines.slice(0, -1).map((line) => line.split(':')[0]));
-  assert.deepEqual([...files].sort(), ['broken.dmn', 'flawed.bpmn'].map((name) => join(FIXTURES, name)));
+  assert.deepEqual([...files].sort(), ['broken.dmn', 'flawed.bpmn', 'nested-no-di.bpmn'].map((name) => join(FIXTURES, name)));
 });
 
 test('no input or a missing path is a usage error', { skip: STATIC_SKIP }, () => {

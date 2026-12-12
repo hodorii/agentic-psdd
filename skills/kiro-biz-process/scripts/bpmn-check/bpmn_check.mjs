@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Standard conformance of BPMN and DMN files: moddle parse warnings, bpmnlint, and with --render the bpmn.io viewer import warnings.
-// Usage: node bpmn_check.mjs [--render] [--strict] [--config <bpmnlintrc>] <file or directory>...
+// Usage: node bpmn_check.mjs [--render] [--strict] [--max-flow-nodes <n>] [--config <bpmnlintrc>] <file or directory>...
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { BpmnModdle } from 'bpmn-moddle';
@@ -8,15 +8,16 @@ import { DmnModdle } from 'dmn-moddle';
 import { Linter } from 'bpmnlint';
 import NodeResolver from 'bpmnlint/lib/resolver/node-resolver.js';
 
-const USAGE = 'usage: bpmn_check.mjs [--render] [--strict] [--config <bpmnlintrc>] <file or directory>...';
+const USAGE = 'usage: bpmn_check.mjs [--render] [--strict] [--max-flow-nodes <n>] [--config <bpmnlintrc>] <file or directory>...';
 const DEFAULT_LINT_CONFIG = { extends: 'bpmnlint:recommended' };
 const LEVELS = { error: 'error', warn: 'warning', info: 'warning' };
 
 function parseArguments(argv) {
-  const options = { shouldRender: false, isStrict: false, lintConfig: DEFAULT_LINT_CONFIG, paths: [] };
+  const options = { shouldRender: false, isStrict: false, maxFlowNodes: null, lintConfig: DEFAULT_LINT_CONFIG, paths: [] };
   for (let index = 0; index < argv.length; index++) {
     if (argv[index] === '--render') options.shouldRender = true;
     else if (argv[index] === '--strict') options.isStrict = true;
+    else if (argv[index] === '--max-flow-nodes') options.maxFlowNodes = /^[1-9]\d*$/.test(argv[index + 1] ?? '') ? Number(argv[++index]) : NaN;
     else if (argv[index] === '--config') options.lintConfig = JSON.parse(readFileSync(argv[++index], 'utf8'));
     else options.paths.push(argv[index]);
   }
@@ -51,17 +52,31 @@ async function lintFindings(rootElement, xml, lintConfig) {
     entries.map((entry) => ({ level: LEVELS[entry.category] ?? 'error', rule: `bpmnlint/${rule}`, line: lineOf(xml, entry.id), message: `${entry.id}: ${entry.message}` })));
 }
 
-async function staticFindings(file, lintConfig) {
+function countFlowNodes(flowElements = []) {
+  return flowElements.reduce((total, element) => total + (element.$instanceOf('bpmn:FlowNode') ? 1 : 0) + countFlowNodes(element.flowElements), 0);
+}
+
+function sizeFindings(rootElement, maxFlowNodes) {
+  if (maxFlowNodes === null) return [];
+  const count = rootElement.rootElements.filter((element) => element.$instanceOf('bpmn:Process')).reduce((total, process) => total + countFlowNodes(process.flowElements), 0);
+  return count > maxFlowNodes ? [{ level: 'error', rule: 'overview-size', line: 1, message: `${count} flow nodes, more than the ${maxFlowNodes} an overview diagram may hold` }] : [];
+}
+
+async function staticFindings(file, options) {
   const xml = readFileSync(file, 'utf8');
   if (file.endsWith('.dmn')) return (await parseFindings(new DmnModdle(), 'dmn-xml', xml)).findings;
   const { rootElement, findings } = await parseFindings(new BpmnModdle(), 'bpmn-xml', xml);
-  return rootElement ? findings.concat(await lintFindings(rootElement, xml, lintConfig)) : findings;
+  return rootElement ? findings.concat(await lintFindings(rootElement, xml, options.lintConfig), sizeFindings(rootElement, options.maxFlowNodes)) : findings;
 }
 
 async function main(argv) {
   const options = parseArguments(argv);
   if (options.paths.length === 0) {
     console.error(USAGE);
+    return 2;
+  }
+  if (options.maxFlowNodes !== null && !(Number.isInteger(options.maxFlowNodes) && options.maxFlowNodes > 0)) {
+    console.error(`--max-flow-nodes needs a positive integer\n${USAGE}`);
     return 2;
   }
   const missing = options.paths.filter((path) => !existsSync(path));
@@ -71,7 +86,7 @@ async function main(argv) {
   }
   const files = options.paths.flatMap(diagramFiles);
   const findingsByFile = new Map();
-  for (const file of files) findingsByFile.set(file, await staticFindings(file, options.lintConfig));
+  for (const file of files) findingsByFile.set(file, await staticFindings(file, options));
   if (options.shouldRender) {
     const { renderWarnings } = await import('./render_check.mjs');
     for (const [file, warnings] of await renderWarnings(files)) {
