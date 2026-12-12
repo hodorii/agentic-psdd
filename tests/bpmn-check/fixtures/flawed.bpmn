@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" id="Defs_flawed" targetNamespace="http://example.org/bpmn">
+  <bpmn:process id="Proc_flawed" isExecutable="false">
+    <bpmn:userTask id="f_check" name="주문 내용 확인"/>
+    <bpmn:sequenceFlow id="f_f1" sourceRef="f_check" targetRef="f_missing"/>
+  </bpmn:process>
+</bpmn:definitions>

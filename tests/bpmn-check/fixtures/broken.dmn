@@ -1,0 +1,4 @@
+<?xml version="1.0"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" id="D">
+  <decision id="Dec" name="d">
+</definitions>

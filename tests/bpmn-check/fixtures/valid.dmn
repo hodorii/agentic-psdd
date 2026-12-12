@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" xmlns:dmndi="https://www.omg.org/spec/DMN/20191111/DMNDI/" xmlns:dc="http://www.omg.org/spec/DMN/20180521/DC/" xmlns:di="http://www.omg.org/spec/DMN/20180521/DI/" id="Defs_order_rule" name="주문 판정" namespace="http://example.org/dmn">
+  <decision id="Dec_reasons" name="미충족 사유">
+    <variable id="Var_reasons" name="미충족 사유" typeRef="string"/>
+    <decisionTable id="DT_reasons" hitPolicy="COLLECT">
+      <input id="In_paid" label="결제 확인"><inputExpression id="IE_paid" typeRef="boolean"><text>결제확인</text></inputExpression></input>
+      <output id="Out_reason" name="사유" typeRef="string"/>
+      <rule id="R_paid"><inputEntry id="R_paid_in"><text>not(true)</text></inputEntry><outputEntry id="R_paid_out"><text>"결제 확인 없음"</text></outputEntry></rule>
+    </decisionTable>
+  </decision>
+  <decision id="Dec_ok" name="승인 가능 여부">
+    <variable id="Var_ok" name="승인 가능 여부" typeRef="boolean"/>
+    <informationRequirement id="IR_reasons"><requiredDecision href="#Dec_reasons"/></informationRequirement>
+    <usingTask href="valid.bpmn#o_check"/>
+    <literalExpression id="LE_ok"><text>미충족 사유 = null or count(미충족 사유) = 0</text></literalExpression>
+  </decision>
+  <dmndi:DMNDI>
+    <dmndi:DMNDiagram id="DRD_order">
+      <dmndi:DMNShape id="Dec_reasons_di" dmnElementRef="Dec_reasons"><dc:Bounds x="100" y="100" width="180" height="80"/></dmndi:DMNShape>
+      <dmndi:DMNShape id="Dec_ok_di" dmnElementRef="Dec_ok"><dc:Bounds x="100" y="300" width="180" height="80"/></dmndi:DMNShape>
+      <dmndi:DMNEdge id="IR_reasons_di" dmnElementRef="IR_reasons"><di:waypoint x="190" y="180"/><di:waypoint x="190" y="300"/></dmndi:DMNEdge>
+    </dmndi:DMNDiagram>
+  </dmndi:DMNDI>
+</definitions>
