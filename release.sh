@@ -34,7 +34,13 @@ LAST=$(git describe --tags --abbrev=0 2>/dev/null || true)
 echo "release: $CUR -> $NEW (since ${LAST:-the first commit})"
 git log --oneline ${LAST:+"$LAST"..}HEAD | head -40
 
-python3 -m unittest tests/doc-lint/test_doc_lint.py >/dev/null 2>&1 || die "tests failed: python3 -m unittest tests/doc-lint/test_doc_lint.py"
+for test_file in tests/doc-lint/test_doc_lint.py tests/install/test_install.py; do
+  python3 -m unittest "$test_file" >/dev/null 2>&1 || die "tests failed: python3 -m unittest $test_file"
+done
+BPMN_CHECK=skills/kiro-biz-process/scripts/bpmn-check
+command -v node >/dev/null 2>&1 || die "node 20.12 or newer is needed for the bpmn-check tests"
+(cd "$BPMN_CHECK" && npm ci --no-audit --no-fund >/dev/null 2>&1) || die "npm ci failed in $BPMN_CHECK"
+node --test tests/bpmn-check/*.test.mjs >/dev/null 2>&1 || die "tests failed: node --test tests/bpmn-check/*.test.mjs"
 echo "release: tests passed"
 
 [ "$DRY" = 0 ] || { echo "release: dry run, nothing written"; exit 0; }

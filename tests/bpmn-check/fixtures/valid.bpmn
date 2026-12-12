@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Defs_order_A1" targetNamespace="http://example.org/bpmn">
+  <bpmn:process id="Proc_order_A1" name="주문 확인" isExecutable="false">
+    <bpmn:startEvent id="o_start" name="주문 접수 필요"><bpmn:outgoing>o_f1</bpmn:outgoing></bpmn:startEvent>
+    <bpmn:userTask id="o_check" name="주문 내용 확인"><bpmn:documentation>BP-order.A1.F1.S1</bpmn:documentation><bpmn:incoming>o_f1</bpmn:incoming><bpmn:outgoing>o_f2</bpmn:outgoing></bpmn:userTask>
+    <bpmn:endEvent id="o_end" name="확인 완료"><bpmn:incoming>o_f2</bpmn:incoming></bpmn:endEvent>
+    <bpmn:sequenceFlow id="o_f1" sourceRef="o_start" targetRef="o_check"/>
+    <bpmn:sequenceFlow id="o_f2" sourceRef="o_check" targetRef="o_end"/>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="DI_order_A1">
+    <bpmndi:BPMNPlane id="DI_order_A1_plane" bpmnElement="Proc_order_A1">
+      <bpmndi:BPMNShape id="o_start_di" bpmnElement="o_start"><dc:Bounds x="100" y="100" width="36" height="36"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="o_check_di" bpmnElement="o_check"><dc:Bounds x="200" y="78" width="130" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="o_end_di" bpmnElement="o_end"><dc:Bounds x="400" y="100" width="36" height="36"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="o_f1_di" bpmnElement="o_f1"><di:waypoint x="136" y="118"/><di:waypoint x="200" y="118"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="o_f2_di" bpmnElement="o_f2"><di:waypoint x="330" y="118"/><di:waypoint x="400" y="118"/></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

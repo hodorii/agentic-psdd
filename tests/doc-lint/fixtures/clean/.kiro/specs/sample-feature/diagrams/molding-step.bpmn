@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" id="Defs_molding_S1" targetNamespace="http://example.org/bpmn">
+  <bpmn:collaboration id="Collab_molding_S1">
+    <bpmn:participant id="P_S1" name="압력 설정" processRef="Proc_S1"><bpmn:documentation>BP-molding.A1.F1.S1</bpmn:documentation></bpmn:participant>
+  </bpmn:collaboration>
+  <bpmn:process id="Proc_S1" isExecutable="false">
+    <bpmn:laneSet id="LS_S1">
+      <bpmn:lane id="L_moisture" name="수지 수분 확인"><bpmn:flowNodeRef>s_start</bpmn:flowNodeRef><bpmn:flowNodeRef>s_rule</bpmn:flowNodeRef><bpmn:flowNodeRef>s_end</bpmn:flowNodeRef></bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="s_start" name="압력 설정 필요"><bpmn:outgoing>s_f1</bpmn:outgoing></bpmn:startEvent>
+    <bpmn:businessRuleTask id="s_rule" name="건조 필요 판정"><bpmn:documentation>BR-molding-001, decision: Dec_dry</bpmn:documentation><bpmn:incoming>s_f1</bpmn:incoming><bpmn:outgoing>s_f2</bpmn:outgoing></bpmn:businessRuleTask>
+    <bpmn:endEvent id="s_end" name="판정 완료"><bpmn:incoming>s_f2</bpmn:incoming></bpmn:endEvent>
+    <bpmn:sequenceFlow id="s_f1" sourceRef="s_start" targetRef="s_rule"/>
+    <bpmn:sequenceFlow id="s_f2" sourceRef="s_rule" targetRef="s_end"/>
+  </bpmn:process>
+</bpmn:definitions>

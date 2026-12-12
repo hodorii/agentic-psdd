@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" xmlns:dmndi="https://www.omg.org/spec/DMN/20191111/DMNDI/" xmlns:dc="http://www.omg.org/spec/DMN/20180521/DC/" id="Defs_order_rule" name="주문 판정" namespace="http://example.org/dmn">
+  <decision id="Dec_reasons" name="미충족 사유">
+    <variable id="Var_reasons" name="미충족 사유" typeRef="string"/>
+    <decisionTable id="DT_reasons" hitPolicy="COLLECT">
+      <input id="In_paid" label="결제 확인"><inputExpression id="IE_paid" typeRef="boolean"><text>결제확인</text></inputExpression></input>
+      <output id="Out_reason" name="사유" typeRef="string"/>
+      <rule id="R_paid"><inputEntry id="R_paid_in"><text>not(true)</text></inputEntry><outputEntry id="R_paid_out"><text>"결제 확인 없음"</text></outputEntry></rule>
+    </decisionTable>
+  </decision>
+  <dmndi:DMNDI>
+    <dmndi:DMNDiagram id="DRD_order">
+      <dmndi:DMNShape id="Dec_reasons_di" dmnElementRef="Dec_reasons"><dc:Bounds x="100" y="100" width="180" height="80"/></dmndi:DMNShape>
+      <dmndi:DMNShape id="Dec_reasons_di2" dmnElementRef="Dec_reasons"><dc:Bounds x="300" y="100" width="180" height="80"/></dmndi:DMNShape>
+    </dmndi:DMNDiagram>
+  </dmndi:DMNDI>
+</definitions>

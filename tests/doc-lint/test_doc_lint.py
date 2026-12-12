@@ -43,6 +43,11 @@ EXPECTED_VIOLATION_RULES = Counter({
     ("warning", "stale-file"): 1,
     ("warning", "stale-node"): 1,
     ("error", "date-format"): 1,
+    ("error", "diagram-ref"): 4,
+    ("error", "diagram-xml"): 1,
+    ("warning", "diagram-name-noun"): 1,
+    ("warning", "dmn-hit-first"): 1,
+    ("warning", "dmn-unconditional-rule"): 1,
 })
 
 
@@ -169,6 +174,42 @@ class ReviewEditionEdgeCases(unittest.TestCase):
         findings = check_review_editions(self.workdir / ".kiro" / "specs", self.workdir)
         self.assertEqual([finding.rule for finding in findings], ["edition-source-missing"])
 
+
+class DiagramEdgeCases(unittest.TestCase):
+    def setUp(self):
+        self.workdir = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.workdir)
+        self.spec = self.workdir / ".kiro" / "specs" / "feature"
+        self.spec.mkdir(parents=True)
+        (self.spec / "biz-process.md").write_text("## L1 Process: Order  (BP-order; valueChainRef: VC-x)\n", encoding="utf-8")
+
+    def diagram_rules(self) -> Counter:
+        counts = rule_counts(run_lint(self.workdir)[1])
+        return Counter({key: count for key, count in counts.items() if key[1].startswith(("diagram-", "dmn-"))})
+
+    def write_dmn(self, table: str) -> None:
+        text = f'<definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" id="D"><decision id="Dec" name="d">{table}</decision></definitions>'
+        (self.spec / "rule.dmn").write_text(text, encoding="utf-8")
+
+    def test_default_hit_policy_and_conditional_rules_are_silent(self):
+        self.write_dmn('<decisionTable id="T"><input id="I"/><rule id="R"><inputEntry id="E"><text>not(true)</text></inputEntry></rule></decisionTable>')
+        self.assertEqual(self.diagram_rules(), Counter())
+
+    def test_empty_input_entries_count_as_unconditional(self):
+        self.write_dmn('<decisionTable id="T" hitPolicy="COLLECT"><input id="I"/><rule id="R"><inputEntry id="E"><text></text></inputEntry></rule></decisionTable>')
+        self.assertEqual(self.diagram_rules(), Counter({("warning", "dmn-unconditional-rule"): 1}))
+
+    def write_bpmn(self, directory: Path, documentation: str) -> None:
+        directory.mkdir(parents=True, exist_ok=True)
+        (directory / "order.bpmn").write_text(f'<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"><process id="P"><task id="T" name="Order check"><documentation>{documentation}</documentation></task></process></definitions>', encoding="utf-8")
+
+    def test_unknown_child_segment_is_not_cut_back_to_its_known_parent(self):
+        self.write_bpmn(self.spec / "diagrams", "BP-order, BP-order.X9, end of sentence BP-order.")
+        self.assertEqual(self.diagram_rules(), Counter({("error", "diagram-ref"): 1}))
+
+    def test_diagram_under_reference_is_not_checked(self):
+        self.write_bpmn(self.workdir / ".kiro" / "reference" / "diagrams", "BP-order.A2")
+        self.assertEqual(self.diagram_rules(), Counter())
 
 if __name__ == "__main__":
     unittest.main()

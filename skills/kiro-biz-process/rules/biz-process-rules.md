@@ -13,6 +13,7 @@
 - **Gateway**: branch on a condition (IF/ELSE, ERROR)
 - **Parallel**: independent units in parallel
 - **Event**: timeout, external callback, exception
+- Diagrams (on request): `rules/bpmn-diagram-rules.md`.
 
 ## 3. Value chain links (SSoT)
 - L1 Process id is `BP-<meaningful-name>` (Descriptable); one L1 Process per value-chain Unit (Unit = PCF Process = biz-process L1).
@@ -51,6 +52,7 @@
 - The conversation carries only what changed, the items needing a decision, and the section id; revisions are edits to the file (versions are git diff, never re-pasted drafts).
 - First write sets `approvals.bizProcess` to `generated: true, approved: false`; `approved: true` only after the last L1 is accepted. An optional overview: `$kiro-biz-process-tree`.
 - `-y`: full drill-down, then a single gate for all levels (requirements and value chain approved beforehand).
+- After approval, a change that adds, removes or alters a node, a `BR-` rule or a flow (in biz-process.md or a diagram drawn from it) sets `approvals.bizProcess.approved` to false. The changed parts are listed and approved again, alone or together with the approval request of the artifact whose review caused the change.
 - biz-process.md holds content only: no review request block, no approval state. Approval state lives in `spec.json` `approvals.bizProcess` (SSoT); derived views refer to it and never copy it.
 - A review request block from earlier templates (`### Review Request`, L1 or L2) is deleted the next time the file is edited.
 

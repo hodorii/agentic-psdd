@@ -18,6 +18,10 @@
 - **Error Handling / Testing Strategy**: feature-specific decisions only, tagged with requirement IDs; level mapping and Depth from `rules/verification-mapping.md`; baseline practices live in steering.
 - **File Structure Plan**: every component has a file path and a deliverable type (`code | document | data | config | analysis`, read by `kiro-impl`); paths must not imply ownership beyond This Spec Owns.
 
+## Screen Design Documents
+- Screen design documents are the spec's screen files outside design.md, in the place and format the project steering sets; there each screen has a screen id and each screen row a row id. design.md has no screen section.
+- A screen cites the L3 ids it serves, a screen row the L4 id it shows, the screen notes the `BR-` ids it enforces - ids only, nothing copied from biz-process.md. An L3 or L4 without a screen is listed in those documents with its reason.
+
 ## Mermaid
 - Plain Mermaid, no styling. Node IDs alphanumeric/underscore; labels without `()[]"/`. Subgraphs sparingly.
 

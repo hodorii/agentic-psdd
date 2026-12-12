@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" id="Defs_audit" targetNamespace="http://example.org/bpmn">
+  <bpmn:process id="Proc_audit" isExecutable="false">
+    <bpmn:userTask id="t_check" name="목록을 확인한다"><bpmn:documentation>BP-audit.A1, BP-audit.A9, BP-audit.A1.X9 BP-audit.Q1</bpmn:documentation></bpmn:userTask>
+    <bpmn:businessRuleTask id="t_rule" name="미결 판정"><bpmn:documentation>BR-audit-001, BR-audit-999</bpmn:documentation></bpmn:businessRuleTask>
+  </bpmn:process>
+</bpmn:definitions>

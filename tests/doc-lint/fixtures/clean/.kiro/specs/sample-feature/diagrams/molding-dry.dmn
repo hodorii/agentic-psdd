@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" id="Defs_molding_dry" name="건조 판정" namespace="http://example.org/dmn">
+  <decision id="Dec_reasons" name="건조 사유">
+    <decisionTable id="DT_reasons" hitPolicy="COLLECT">
+      <input id="In_wet" label="수지 젖음"><inputExpression id="IE_wet" typeRef="boolean"><text>수지젖음</text></inputExpression></input>
+      <output id="Out_reason" name="사유" typeRef="string"/>
+      <rule id="R_wet"><description>BR-molding-001</description><inputEntry id="R_wet_in"><text>not(false)</text></inputEntry><outputEntry id="R_wet_out"><text>"수지 젖음"</text></outputEntry></rule>
+    </decisionTable>
+  </decision>
+  <decision id="Dec_dry" name="건조 필요 여부">
+    <informationRequirement id="IR_reasons"><requiredDecision href="#Dec_reasons"/></informationRequirement>
+    <literalExpression id="LE_dry"><text>건조 사유 != null and count(건조 사유) &gt; 0</text></literalExpression>
+  </decision>
+</definitions>
