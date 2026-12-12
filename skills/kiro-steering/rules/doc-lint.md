@@ -26,7 +26,10 @@ Deterministic check of `{{STEERING}}` and `{{SPECS}}`; no agent judgment. Needs 
 | date-format | error | `updated_at` or `asof` is not `YYYY-MM-DD` (`updated_at` may continue with a time, e.g. `2026-10-01T09:00`); a `<...>` placeholder `updated_at` is skipped |
 | kpi-unused, bp-unused, br-unused, back-link | warning | a definition nothing uses; a Unit naming a BP that no spec points back to |
 | node-name-noun | warning | a biz-process L1~L5 node name ending in `다` (reads as a sentence; names are noun phrases) |
+| diagram-ref, diagram-xml | error | a `.bpmn` or `.dmn` file under `{{SPECS}}` or `{{REFERENCE}}` cites a BP id or `BR-` id that no biz-process.md defines (L1~L4 heading id or rule); or it is not readable as UTF-8 XML |
+| diagram-name-noun, dmn-hit-first, dmn-unconditional-rule | warning | in such a file: an element name ending in `다` (as node-name-noun); a decision table with hit policy FIRST; a decision table rule with no input condition, which also matches empty input (fail-open) |
 
+- Not detected: BPMN and DMN standard conformance (parse, bpmnlint, viewer import); that is `kiro-biz-process` `scripts/bpmn-check`.
 - Not detected: a value or wording in an edition that differs from the original; user viewpoint violations in a view (status codes, API names, system as subject) and wording drift inside a node; both stay text rules of `kiro-biz-process-tree`.
 
 ## When to run

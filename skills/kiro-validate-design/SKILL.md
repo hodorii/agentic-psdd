@@ -8,6 +8,7 @@ description: Lean contract for kiro-validate-design: validate the technical desi
 Inputs
 - DESIGN_MD
 - REQUIREMENTS_MD
+- biz-process.md, screen documents and BPMN or DMN diagrams, when present
 
 Outputs
 - Core Indicators: DESIGN_VALID, BOUNDARY_COMPLIANCE, ISSUES

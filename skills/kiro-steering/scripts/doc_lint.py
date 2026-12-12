@@ -9,6 +9,7 @@ from pathlib import Path
 
 import lint_business_rules as business_rules
 import lint_references as references
+from lint_diagrams import check_diagrams
 from lint_findings import ERROR, WARNING, Finding
 from lint_human_typeable import check_human_typeable
 from lint_review_edition import check_review_editions
@@ -46,6 +47,7 @@ def check_cross_references(root: Path, steering: Path, specs: Path, arguments: a
     findings += check_requirements_traceability(specs, root)
     findings += check_tree_views(root, specs)
     findings += check_review_editions(specs, root)
+    findings += check_diagrams(root, specs, root / ".kiro" / "reference")
     findings += check_staleness(nodes, steering, root, arguments.asof, arguments.max_age_days)
     return findings
 

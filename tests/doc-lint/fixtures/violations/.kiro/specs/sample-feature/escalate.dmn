@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" id="Defs_escalate" name="상향 판정" namespace="http://example.org/dmn">
+  <decision id="Dec_escalate" name="상향 여부">
+    <decisionTable id="DT_escalate" hitPolicy="FIRST">
+      <input id="In_open" label="미결 항목 있음"><inputExpression id="IE_open" typeRef="boolean"><text>미결있음</text></inputExpression></input>
+      <output id="Out_escalate" name="상향" typeRef="boolean"/>
+      <rule id="R_open"><inputEntry id="R_open_in"><text>false</text></inputEntry><outputEntry id="R_open_out"><text>false</text></outputEntry></rule>
+      <rule id="R_else"><inputEntry id="R_else_in"><text>-</text></inputEntry><outputEntry id="R_else_out"><text>true</text></outputEntry></rule>
+    </decisionTable>
+  </decision>
+</definitions>
