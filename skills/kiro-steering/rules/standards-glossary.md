@@ -4,6 +4,8 @@ Our terms mapped to standard terms so anyone reads them the same way. Read only 
 
 ## 1. Levels
 
+Pool, lane and task positions in a BPMN drawing are in `{{SKILLS}}/kiro-biz-process/rules/bpmn-diagram-rules.md`; this table gives the meaning only.
+
 | Our level | Standard term | Primary standard | Holds |
 |---|---|---|---|
 | Value | the business (enterprise or business unit) | APQC PCF scope; Porter value chain (concept) | the root, one node |
