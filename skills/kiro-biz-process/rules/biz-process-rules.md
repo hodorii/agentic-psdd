@@ -53,6 +53,7 @@
 - First write sets `approvals.bizProcess` to `generated: true, approved: false`; `approved: true` only after the last L1 is accepted. An optional overview: `$kiro-biz-process-tree`.
 - `-y`: full drill-down, then a single gate for all levels (requirements and value chain approved beforehand).
 - After approval, a change that adds, removes or alters a node, a `BR-` rule or a flow (in biz-process.md or a diagram drawn from it) sets `approvals.bizProcess.approved` to false. The changed parts are listed and approved again, alone or together with the approval request of the artifact whose review caused the change.
+- A fix of a typo, spacing or punctuation that leaves every node name, id, `BR-` condition and flow unchanged keeps the approval; the commit message says so.
 - biz-process.md holds content only: no review request block, no approval state. Approval state lives in `spec.json` `approvals.bizProcess` (SSoT); derived views refer to it and never copy it.
 - A review request block from earlier templates (`### Review Request`, L1 or L2) is deleted the next time the file is edited.
 
