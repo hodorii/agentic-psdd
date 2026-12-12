@@ -7,12 +7,12 @@ Each diagram spans two drill-down levels; a level keeps its meaning from `{{SKIL
 
 | Diagram | Pool | Lane | Task |
 |---|---|---|---|
-| Process | each participating organization: the external organizations and ours | an actor of that organization as the biz-process subjects name it: a role, a system or the end user | L2 Activity as a call activity; where parts of one Activity fall to different actors, those L3 or L4 nodes as call activities instead |
+| Process | a side of the boundary between external systems and our internal system: one pool for the external side, one for ours | an actor the biz-process subjects name (a role, a system or the end user); a pool holding several organizations has a lane per organization, with the actors as lanes below it | L2 Activity as a call activity; where parts of one Activity fall to different actors, those L3 or L4 nodes as call activities instead |
 | Activity | the L2 Activity | an L3 FunctionGroup/UI (a screen group); lane documentation lists its screen ids from the screen design documents (`kiro-spec-design` `rules/design-principles.md`) | L4 Step; a Step with a Step diagram is a call activity |
 | Step | the L4 Step | an L5 DetailStep | the work of the DetailStep as user and service tasks; an L6 judgment rule as a business rule task decided in DMN (section 4); other L6 rules in documentation or annotations |
 
 - Process diagram: each L1 Process is a group around its activities. An Activity left out is named in an annotation with the reason.
-- Activity and Step diagrams: an organization the flow exchanges messages with is a collapsed pool.
+- Activity and Step diagrams: the external side the flow exchanges messages with is a collapsed pool.
 - Diagram files live in `{{SPECS}}/<feature>/diagrams/`.
 
 ## 2. Names
@@ -25,7 +25,7 @@ Each diagram spans two drill-down levels; a level keeps its meaning from `{{SKIL
 ## 3. Structure
 - Every process has a start event and one end event per end state.
 - Levels connect by call activity (`calledElement` = the called process id); a called process starts with a none start event. A gateway right after a call activity branches with the names of the called process's end events.
-- Message flows run only between pools, each named and bound to a message definition (`messageRef`). Inside one organization use a sequence flow or a conditional start event whose condition text cites its `BR-` ids.
+- Message flows run only between pools, that is across the system boundary, each named and bound to a message definition (`messageRef`). Inside one pool, also between lanes, use a sequence flow or a conditional start event whose condition text cites its `BR-` ids.
 - State read by several roles (a consent, a usage count) is a data store with data associations, not a message.
 - Repetition per item is a multi-instance sub-process with an end event per item result.
 - Flows merge through a gateway.
