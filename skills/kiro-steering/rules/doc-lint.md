@@ -27,6 +27,7 @@ Deterministic check of `{{STEERING}}` and `{{SPECS}}`; no agent judgment. Needs 
 | kpi-unused, bp-unused, br-unused, back-link | warning | a definition nothing uses; a Unit naming a BP that no spec points back to |
 | node-name-noun | warning | a biz-process L1~L5 node name ending in `다` (reads as a sentence; names are noun phrases) |
 | diagram-ref, diagram-xml | error | a `.bpmn` or `.dmn` file under `{{SPECS}}` cites a BP id or `BR-` id that no biz-process.md defines (L1~L4 heading id or rule); or it is not readable as UTF-8 XML |
+| diagram-source-missing | error | a `.png` or `.svg` directly in a `diagrams` folder under `{{SPECS}}` has no `.bpmn` or `.dmn` of the same file name stem beside it (an image named differently from its source is reported; rename it) |
 | diagram-name-noun, dmn-hit-first, dmn-unconditional-rule | warning | in such a file: an element name ending in `다` (as node-name-noun); a decision table with hit policy FIRST; a decision table rule with no input condition, which also matches empty input (fail-open) |
 
 - Not detected: BPMN and DMN standard conformance (parse, bpmnlint, viewer import); that is `kiro-biz-process` `scripts/bpmn-check`. `.bpmn` and `.dmn` files are outside the human-typeable check, and of the diagram naming rules only a name ending in `다` is checked; the rest stay review items of `kiro-biz-process` `rules/bpmn-diagram-rules.md`.

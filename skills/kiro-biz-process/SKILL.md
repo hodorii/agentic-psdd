@@ -12,6 +12,7 @@ Inputs
 
 Outputs
 - Core Indicators: BIZ_PROCESS_MD, VALUE_CHAIN_LINKS
+- On request, diagram sources `.bpmn` and `.dmn` in `{{SPECS}}/{feature}/diagrams/`
 
 Boundaries
 - User viewpoint only; no verification criteria (V-model right arm lives elsewhere).

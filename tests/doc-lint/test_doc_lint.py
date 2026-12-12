@@ -211,5 +211,37 @@ class DiagramEdgeCases(unittest.TestCase):
         self.write_bpmn(self.workdir / ".kiro" / "reference" / "diagrams", "BP-order.A2")
         self.assertEqual(self.diagram_rules(), Counter())
 
+    def write_image(self, directory: Path, name: str) -> None:
+        directory.mkdir(parents=True, exist_ok=True)
+        (directory / name).write_bytes(b"image")
+
+    def test_image_without_source_is_an_error(self):
+        self.write_image(self.spec / "diagrams", "order.png")
+        self.assertEqual(self.diagram_rules(), Counter({("error", "diagram-source-missing"): 1}))
+
+    def test_image_beside_bpmn_or_dmn_source_is_silent(self):
+        self.write_bpmn(self.spec / "diagrams", "BP-order")
+        self.write_image(self.spec / "diagrams", "order.png")
+        self.write_image(self.spec / "diagrams", "order.svg")
+        self.assertEqual(self.diagram_rules(), Counter())
+
+    def test_image_with_another_name_than_its_source_is_an_error(self):
+        self.write_bpmn(self.spec / "diagrams", "BP-order")
+        self.write_image(self.spec / "diagrams", "order-2.png")
+        self.assertEqual(self.diagram_rules(), Counter({("error", "diagram-source-missing"): 1}))
+
+    def test_dmn_source_alone_is_enough_and_extension_case_is_ignored(self):
+        self.write_image(self.spec / "diagrams", "rule.PNG")
+        (self.spec / "diagrams" / "rule.DMN").write_text("<definitions/>", encoding="utf-8")
+        self.assertEqual(self.diagram_rules(), Counter())
+
+    def test_image_in_a_subfolder_of_diagrams_is_not_checked(self):
+        self.write_image(self.spec / "diagrams" / "old", "order.png")
+        self.assertEqual(self.diagram_rules(), Counter())
+
+    def test_image_outside_a_diagrams_folder_is_not_checked(self):
+        self.write_image(self.spec, "logo.png")
+        self.assertEqual(self.diagram_rules(), Counter())
+
 if __name__ == "__main__":
     unittest.main()
