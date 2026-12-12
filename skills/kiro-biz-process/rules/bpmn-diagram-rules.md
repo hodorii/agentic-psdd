@@ -7,12 +7,12 @@ Each diagram spans two drill-down levels; a level keeps its meaning from `{{SKIL
 
 | Diagram | Pool | Lane | Task |
 |---|---|---|---|
-| Process | a side of the boundary between external systems and our internal system: one pool for the external side, one for ours | an actor the biz-process subjects name (a role, a system or the end user); a pool holding several organizations has a lane per organization, with the actors as lanes below it | L2 Activity as a call activity; where parts of one Activity fall to different actors, those L3 or L4 nodes as call activities instead |
+| Process | a side of the boundary between external systems and our internal system, decided by the system a node is performed in, not by the performer's organization: one pool for the external systems, one for ours. A person of an external organization who works in our system's screens is a lane in our pool. Pools are named for the systems, never for an organization | a pool's top lanes are the perspectives the biz-process subjects name (an organization, the end user, or our system), one lane each; the actors inside a perspective (a role or a system) are its child lanes. A perspective with a single actor is a single lane. A pool holding one perspective has no perspective lane | L2 Activity as a call activity; where parts of one Activity fall to different actors, those L3 or L4 nodes as call activities instead |
 | Activity | the L2 Activity | an L3 FunctionGroup/UI (a screen group); lane documentation lists its screen ids from the screen design documents (`kiro-spec-design` `rules/design-principles.md`) | L4 Step; a Step with a Step diagram is a call activity |
 | Step | the L4 Step | an L5 DetailStep | the work of the DetailStep as user and service tasks; an L6 judgment rule as a business rule task decided in DMN (section 4); other L6 rules in documentation or annotations |
 
 - Process diagram: each L1 Process is a group around its activities. An Activity left out is named in an annotation with the reason.
-- Activity and Step diagrams: the external side the flow exchanges messages with is a collapsed pool.
+- Activity and Step diagrams: the pool is the drilled-down process, not a system side. The other side the flow exchanges messages with is a collapsed pool named as the Process diagram names that pool or lane.
 - Diagram files live in `{{SPECS}}/<feature>/diagrams/`.
 
 ## 2. Names
@@ -26,6 +26,7 @@ Each diagram spans two drill-down levels; a level keeps its meaning from `{{SKIL
 - Every process has a start event and one end event per end state.
 - Levels connect by call activity (`calledElement` = the called process id); a called process starts with a none start event. A gateway right after a call activity branches with the names of the called process's end events.
 - Message flows run only between pools, that is across the system boundary, each named and bound to a message definition (`messageRef`). Inside one pool, also between lanes, use a sequence flow or a conditional start event whose condition text cites its `BR-` ids.
+- Every exchange across the boundary that the biz-process names, an API call, a mail or a redirect, is a message flow; the receiving side is a task or event in the lane of the system that handles it. A notification inside one pool is a send task in the sending lane; where a mail to an outside mailbox leaves the system is written in the send task documentation.
 - State read by several roles (a consent, a usage count) is a data store with data associations, not a message.
 - Repetition per item is a multi-instance sub-process with an end event per item result.
 - Flows merge through a gateway.
