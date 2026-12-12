@@ -8,7 +8,7 @@
     "bpmn-check": "bpmn_check.mjs"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=20.12"
   },
   "dependencies": {
     "bpmn-moddle": "^10.4.0",

@@ -84,19 +84,32 @@ if [ -n "$modified" ] && [ "$FORCE" != 1 ]; then
   } >&2
   exit 3
 fi
+# node_modules is what a project installs for a skill's tool (npm ci): a copy
+# install neither brings the source's own nor deletes the project's.
+NOT_PLACED=node_modules
 write_files_manifest() { # $@ = placed directories; copy mode only
   : > "$FILES_MANIFEST"
   for dir in "$@"; do
     [ -d "$dir" ] && [ ! -L "$dir" ] || continue
-    find "$dir" -type f | LC_ALL=C sort | while IFS= read -r f; do
+    find "$dir" -name "$NOT_PLACED" -prune -o -type f -print | LC_ALL=C sort | while IFS= read -r f; do
       printf '%s %s\n' "$(hash_file "$f")" "$f"
     done >> "$FILES_MANIFEST"
   done
 }
 
+copy_tree() { # $1 = target directory, $2 = source directory
+  if [ -d "$1" ] && [ ! -L "$1" ]; then
+    find "$1" -depth -mindepth 1 ! -path "*/$NOT_PLACED" ! -path "*/$NOT_PLACED/*" \( -type d -empty -exec rmdir {} \; -o ! -type d -exec rm -f {} \; \)
+  else
+    rm -rf "$1"
+  fi
+  mkdir -p "$1"
+  (cd "$2" && find . -name "$NOT_PLACED" -prune -o ! -name . -print) | while IFS= read -r entry; do
+    if [ -d "$2/$entry" ] && [ ! -L "$2/$entry" ]; then mkdir -p "$1/$entry"; else cp -P "$2/$entry" "$1/$entry"; fi
+  done
+}
 place() { # $1 = target path in project, $2 = relative link, $3 = source path
-  rm -rf "$1"
-  if [ "$MODE" = link ]; then ln -s "$2" "$1"; else cp -R "$3" "$1"; fi
+  if [ "$MODE" = link ]; then rm -rf "$1"; ln -s "$2" "$1"; else copy_tree "$1" "$3"; fi
 }
 
 # --- AGENTS.md: the project keeps owning this file. We only prepend/refresh a

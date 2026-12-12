@@ -7,12 +7,13 @@ Each diagram spans two drill-down levels; a level keeps its meaning from `{{SKIL
 
 | Diagram | Pool | Lane | Task |
 |---|---|---|---|
-| Process | each participating organization: the external organizations and ours | a role of that organization, from the biz-process subjects | L2 Activity, as a call activity of its Activity diagram |
-| Activity | the L2 Activity | an L3 FunctionGroup/UI (a screen group); lane documentation lists its screen ids | L4 Step; a Step with a Step diagram is a call activity |
-| Step | the L4 Step | an L5 DetailStep | L6 Logic: a business rule task per judgment rule, decided in DMN |
+| Process | each participating organization: the external organizations and ours | an actor of that organization as the biz-process subjects name it: a role, a system or the end user | L2 Activity as a call activity; where parts of one Activity fall to different actors, those L3 or L4 nodes as call activities instead |
+| Activity | the L2 Activity | an L3 FunctionGroup/UI (a screen group); lane documentation lists its screen ids from the screen design documents (`kiro-spec-design` `rules/design-principles.md`) | L4 Step; a Step with a Step diagram is a call activity |
+| Step | the L4 Step | an L5 DetailStep | the work of the DetailStep as user and service tasks; an L6 judgment rule as a business rule task decided in DMN (section 4); other L6 rules in documentation or annotations |
 
-- Process diagram: each L1 Process is a group around its Activities. An organization whose own actions biz-process.md does not describe is a collapsed pool. An Activity left out is named in an annotation with the reason.
+- Process diagram: each L1 Process is a group around its activities. An Activity left out is named in an annotation with the reason.
 - Activity and Step diagrams: an organization the flow exchanges messages with is a collapsed pool.
+- Diagram files live in `{{SPECS}}/<feature>/diagrams/`.
 
 ## 2. Names
 - Every name is a noun phrase taken from the biz-process node it shows: pool, lane, task, event, gateway, decision.
@@ -40,7 +41,7 @@ Each diagram spans two drill-down levels; a level keeps its meaning from `{{SKIL
 
 ## 5. Checks and review
 - Before review both run clean:
-  - `python3 {{SKILLS}}/kiro-steering/scripts/doc_lint.py` - diagram rows of `{{SKILLS}}/kiro-steering/rules/doc-lint.md`, for diagrams under `{{SPECS}}` or `{{REFERENCE}}`
-  - `node {{SKILLS}}/kiro-biz-process/scripts/bpmn-check/bpmn_check.mjs --render --strict <files or directories>` - parse, bpmnlint recommended, and bpmn.io viewer import; `npm install` once in that directory; `--render` needs Chrome or Chromium (`CHROME_PATH`)
+  - `python3 {{SKILLS}}/kiro-steering/scripts/doc_lint.py` - diagram rows of `{{SKILLS}}/kiro-steering/rules/doc-lint.md`
+  - `node {{SKILLS}}/kiro-biz-process/scripts/bpmn-check/bpmn_check.mjs --render --strict <files or directories>` - parse, bpmnlint recommended, and bpmn.io viewer import; `npm ci` once in that directory; Node 20.12 or newer, and for `--render` Node 22.12 or newer with Chrome or Chromium (`CHROME_PATH`)
 - Then an independent review in a fresh context against BPMN 2.0.2, DMN 1.3 and these rules, findings graded must, should, note. A finding that contradicts a user rule goes to the user as a decision, not into the diagram.
 - A diagram change that needs a node or rule biz-process.md lacks is made in biz-process.md first, under its approval rule (`rules/biz-process-rules.md` section 6).

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Standard conformance of BPMN and DMN files: moddle parse warnings, bpmnlint, and with --render the bpmn.io viewer import warnings.
 // Usage: node bpmn_check.mjs [--render] [--strict] [--config <bpmnlintrc>] <file or directory>...
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { BpmnModdle } from 'bpmn-moddle';
 import { DmnModdle } from 'dmn-moddle';
@@ -62,6 +62,11 @@ async function main(argv) {
   const options = parseArguments(argv);
   if (options.paths.length === 0) {
     console.error(USAGE);
+    return 2;
+  }
+  const missing = options.paths.filter((path) => !existsSync(path));
+  if (missing.length > 0) {
+    console.error(`no such file or directory: ${missing.join(', ')}\n${USAGE}`);
     return 2;
   }
   const files = options.paths.flatMap(diagramFiles);

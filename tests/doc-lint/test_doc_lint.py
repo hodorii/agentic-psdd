@@ -43,7 +43,7 @@ EXPECTED_VIOLATION_RULES = Counter({
     ("warning", "stale-file"): 1,
     ("warning", "stale-node"): 1,
     ("error", "date-format"): 1,
-    ("error", "diagram-ref"): 2,
+    ("error", "diagram-ref"): 4,
     ("error", "diagram-xml"): 1,
     ("warning", "diagram-name-noun"): 1,
     ("warning", "dmn-hit-first"): 1,
@@ -199,12 +199,17 @@ class DiagramEdgeCases(unittest.TestCase):
         self.write_dmn('<decisionTable id="T" hitPolicy="COLLECT"><input id="I"/><rule id="R"><inputEntry id="E"><text></text></inputEntry></rule></decisionTable>')
         self.assertEqual(self.diagram_rules(), Counter({("warning", "dmn-unconditional-rule"): 1}))
 
-    def test_diagram_under_reference_is_checked(self):
-        reference = self.workdir / ".kiro" / "reference" / "diagrams"
-        reference.mkdir(parents=True)
-        (reference / "order.bpmn").write_text('<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"><process id="P"><task id="T" name="Order check"><documentation>BP-order, BP-order.A2</documentation></task></process></definitions>', encoding="utf-8")
+    def write_bpmn(self, directory: Path, documentation: str) -> None:
+        directory.mkdir(parents=True, exist_ok=True)
+        (directory / "order.bpmn").write_text(f'<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"><process id="P"><task id="T" name="Order check"><documentation>{documentation}</documentation></task></process></definitions>', encoding="utf-8")
+
+    def test_unknown_child_segment_is_not_cut_back_to_its_known_parent(self):
+        self.write_bpmn(self.spec / "diagrams", "BP-order, BP-order.X9, end of sentence BP-order.")
         self.assertEqual(self.diagram_rules(), Counter({("error", "diagram-ref"): 1}))
 
+    def test_diagram_under_reference_is_not_checked(self):
+        self.write_bpmn(self.workdir / ".kiro" / "reference" / "diagrams", "BP-order.A2")
+        self.assertEqual(self.diagram_rules(), Counter())
 
 if __name__ == "__main__":
     unittest.main()

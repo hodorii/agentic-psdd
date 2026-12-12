@@ -6,8 +6,12 @@ const require = createRequire(import.meta.url);
 const BROWSER_CANDIDATES = ['/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'];
 const VIEWER_SCRIPTS = ['bpmn-js/dist/bpmn-viewer.production.min.js', 'dmn-js/dist/dmn-viewer.production.min.js'];
 
+export function findBrowser() {
+  return process.env.CHROME_PATH || BROWSER_CANDIDATES.find(existsSync) || null;
+}
+
 function browserPath() {
-  const path = process.env.CHROME_PATH || BROWSER_CANDIDATES.find(existsSync);
+  const path = findBrowser();
   if (!path) throw new Error('no Chrome or Chromium found; set CHROME_PATH');
   return path;
 }

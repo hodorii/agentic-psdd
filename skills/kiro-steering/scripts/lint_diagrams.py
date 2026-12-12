@@ -7,10 +7,11 @@ from pathlib import Path
 
 from lint_business_rules import BR_DEFINITION_PATTERN, BR_TOKEN_PATTERN, SENTENCE_ENDING_PATTERN
 from lint_findings import ERROR, WARNING, Finding, markdown_files_under, read_lines, relative_path
-from lint_tree_view import HEADING_ID_PATTERN, PROCESS_ID_PATTERN
+from lint_tree_view import HEADING_ID_PATTERN
 
 DIAGRAM_SUFFIXES = (".bpmn", ".dmn")
-PROCESS_TOKEN_PATTERN = re.compile(rf"{PROCESS_ID_PATTERN}(?![A-Za-z0-9-])")
+# Every dotted segment is taken, so an unknown child (BP-x.A1.X9) is not read as its known parent.
+PROCESS_TOKEN_PATTERN = re.compile(r"BP-[A-Za-z0-9-]+(?:\.[A-Za-z0-9]+)*")
 NAMED_ELEMENTS = {
     "participant", "lane", "subProcess", "callActivity", "task", "userTask", "serviceTask", "sendTask", "receiveTask",
     "manualTask", "businessRuleTask", "scriptTask", "startEvent", "endEvent", "intermediateCatchEvent",
@@ -30,8 +31,8 @@ def defined_ids(specs: Path) -> set[str]:
     return ids
 
 
-def diagram_files(directories: list[Path]) -> list[Path]:
-    return sorted(path for directory in directories if directory.is_dir() for path in directory.rglob("*") if path.suffix in DIAGRAM_SUFFIXES and path.is_file())
+def diagram_files(specs: Path) -> list[Path]:
+    return sorted(path for path in specs.rglob("*") if path.suffix in DIAGRAM_SUFFIXES and path.is_file()) if specs.is_dir() else []
 
 
 def local_name(tag: str) -> str:
@@ -89,6 +90,6 @@ def check_diagram(path: Path, root: Path, ids: set[str]) -> list[Finding]:
     return check_references(shown_path, lines, ids) + check_names(shown_path, lines, root_element) + check_decision_tables(shown_path, lines, root_element)
 
 
-def check_diagrams(root: Path, specs: Path, reference: Path) -> list[Finding]:
+def check_diagrams(root: Path, specs: Path) -> list[Finding]:
     ids = defined_ids(specs)
-    return [finding for path in diagram_files([specs, reference]) for finding in check_diagram(path, root, ids)]
+    return [finding for path in diagram_files(specs) for finding in check_diagram(path, root, ids)]

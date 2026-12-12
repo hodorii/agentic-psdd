@@ -47,7 +47,7 @@ def check_cross_references(root: Path, steering: Path, specs: Path, arguments: a
     findings += check_requirements_traceability(specs, root)
     findings += check_tree_views(root, specs)
     findings += check_review_editions(specs, root)
-    findings += check_diagrams(root, specs, root / ".kiro" / "reference")
+    findings += check_diagrams(root, specs)
     findings += check_staleness(nodes, steering, root, arguments.asof, arguments.max_age_days)
     return findings
 
