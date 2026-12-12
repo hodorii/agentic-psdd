@@ -20,7 +20,7 @@ Each diagram spans two drill-down levels; a level keeps its meaning from `{{SKIL
 - Gateway: the question it decides, phrased as "<thing> or not"; outgoing flows carry the answers.
 - Event: the state reached (approval completed), not an action; a start event names the state that starts the work.
 - Task: the activity. Rule ids, review status and pending notes go to documentation or an annotation, never into a name.
-- Names and annotations are Human-Typeable (`AGENTS.md`); what lint skips is in `{{SKILLS}}/kiro-steering/rules/doc-lint.md`.
+- Names and annotations inside `.bpmn` and `.dmn` files are exempt from Human-Typeable (`AGENTS.md`); the same text copied into a `.md` file is not. What lint checks is in `{{SKILLS}}/kiro-steering/rules/doc-lint.md`.
 
 ## 3. Structure
 - Every process has a start event and one end event per end state.
