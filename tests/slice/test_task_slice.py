@@ -205,6 +205,18 @@ class RequirementFormats(unittest.TestCase):
                 text = f"### Requirement 1\n#### Notes\nx\n{title}\n1. WHEN a THEN b\n##### Happy path\n2. WHEN c THEN d\n"
                 self.assertEqual(spec_text.requirement_rows(text, ["1.1", "1.2"])[1:], ["1. WHEN a THEN b", "2. WHEN c THEN d"])
 
+    def test_korean_kiro_titles_bold_titles_and_fence_markers(self):
+        cases = [
+            "### Requirement 1\n#### 수용기준\n1. WHEN a THEN b\n",
+            "### 요구사항 1: 로그인\n#### 수용 기준\n1. WHEN a THEN b\n",
+            "### Requirement 1\n#### **Acceptance Criteria**\n1. WHEN a THEN b\n",
+            "### Requirement 1\n#### Acceptance Criteria\n```\n~~~\n```\n1. WHEN a THEN b\n",
+            "### Requirement 1\n#### Acceptance Criteria\n##### Happy path\n1. WHEN a THEN b\n",
+        ]
+        for text in cases:
+            with self.subTest(text):
+                self.assertIn("1. WHEN a THEN b", spec_text.requirement_rows(text, ["1.1"]))
+
     def test_tilde_fence_and_indented_sub_list_are_not_rows(self):
         text = "### Requirement 1\n#### Acceptance Criteria\n~~~\n1. code\n~~~\n2. WHEN a THEN b\n   1. sub item\n"
         self.assertIn("2. WHEN a THEN b", spec_text.requirement_rows(text, ["1.2"]))

@@ -232,6 +232,27 @@ class CommandLine(unittest.TestCase):
                 self.assertEqual(result.returncode, 2, result.stderr)
                 self.assertNotIn("Traceback", result.stderr)
 
+    def test_nan_and_deep_nesting_exit_unreadable(self):
+        legacy = ("create table message (id text, session_id text, time_created integer, time_updated integer, data text);"
+                  "create table part (id text, message_id text, session_id text, time_created integer, time_updated integer, data text);")
+        cases = {
+            "nan completed": json.dumps({"role": "assistant"})[:-1] + ', "time": {"completed": NaN}}',
+            "huge float completed": json.dumps({"role": "assistant"})[:-1] + ', "time": {"completed": 1e400}}',
+            "bool completed": json.dumps({"role": "assistant", "time": {"completed": True}}),
+            "deep nesting": '{"role": "assistant", "error": ' + "[" * 200000 + "]" * 200000 + "}",
+        }
+        for name, data in cases.items():
+            with self.subTest(name), tempfile.TemporaryDirectory() as directory:
+                database = Path(directory) / "opencode.db"
+                connection = sqlite3.connect(database)
+                connection.executescript(legacy)
+                connection.execute("insert into message values ('m','s1',1,1,?)", (data,))
+                connection.commit()
+                connection.close()
+                result = subprocess.run([sys.executable, str(SCRIPT), "--db", str(database), "--max-seconds", "10", "s1"], capture_output=True, text=True)
+                self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+                self.assertNotIn("Traceback", result.stderr)
+
     def test_non_integer_token_counts_count_as_zero(self):
         self.assertEqual(session_signals.input_tokens({"input": "x", "cache": {"read": 5}}), 5)
 

@@ -6,11 +6,21 @@ from pathlib import Path
 ID_TOKEN = re.compile(r"(\d+)\.(\d+)(?:~(\d+)\.(\d+))?")
 TASK_LINE = re.compile(r"^- \[[ xX-]\]\*? ?(\d+(?:\.\d+)*)\.? (.*)$")
 HEADING_LINE = re.compile(r"^#{1,6}\s")
-ACCEPTANCE_HEADING = re.compile(r"^#{4}\s+(?:Acceptance Criteria|수용 기준|인수 기준)\b", re.IGNORECASE)
+ACCEPTANCE_HEADING = re.compile(r"^#{4}\s+\**\s*(?:Acceptance Criteria|수용\s*기준|인수\s*기준)", re.IGNORECASE)
 TABLE_DATA_ROW = re.compile(r"^\|\s*\d+\.\d+\s*\|")
-KIRO_REQUIREMENT_HEADING = re.compile(r"###\s+Requirement\s+(\d+)\b")
+KIRO_REQUIREMENT_HEADING = re.compile(r"###\s+(?:Requirement|요구사항)\s*(\d+)\b")
 FENCE = "```"
 FENCE_MARKERS = (FENCE, "~~~")
+
+
+def next_fence(open_marker: str, line: str) -> str:
+    """The fence marker still open after this line: a fence closes only with the marker that opened it."""
+    marker = next((candidate for candidate in FENCE_MARKERS if line.startswith(candidate)), "")
+    if not marker:
+        return open_marker
+    if not open_marker:
+        return marker
+    return "" if marker == open_marker else open_marker
 
 
 def expand_ids(text: str) -> list[str]:
@@ -41,10 +51,11 @@ def label(templates: Path, key: str, language: str) -> str:
 
 def split_sections(text: str, prefix: str) -> list[tuple[str, list[str]]]:
     sections: list[tuple[str, list[str]]] = []
-    in_fence = False
+    open_marker = ""
     for line in text.splitlines():
-        if line.startswith(FENCE):
-            in_fence = not in_fence
+        was_open = bool(open_marker)
+        open_marker = next_fence(open_marker, line)
+        in_fence = was_open or bool(open_marker)
         if not in_fence and line.startswith(prefix) and not line.startswith(prefix + "#"):
             sections.append((line, []))
         elif sections:
@@ -96,21 +107,23 @@ def parse_task(task_id: str, title: str, detail: list[str]) -> dict:
 
 def requirement_rows(requirements_text: str, ids: list[str]) -> list[str]:
     """Rows for the wanted IDs. Handles `- N.M:` lines, `| N.M |` table rows (with the table header and the rule sentence above it) and Kiro's `### Requirement N` + numbered list.
-    A heading of level 1-3 resets the requirement number; a deeper heading keeps it only for `#### Acceptance Criteria` (or its Korean titles) and resets the table context."""
+    A heading of level 1-3 resets the requirement number; a level-4 heading keeps it only for `#### Acceptance Criteria` (or its Korean titles); level 5 and deeper are ignored."""
     wanted = set(ids)
     rows: list[str] = []
     heading = ""
     requirement_number = kiro_number = ""
     prose = ""
     table_header: list[str] = []
-    in_fence = False
+    open_marker = ""
     for line in requirements_text.splitlines():
-        if line.startswith(FENCE_MARKERS):
-            in_fence = not in_fence
-        if in_fence or line.startswith(FENCE_MARKERS):
+        was_open = bool(open_marker)
+        open_marker = next_fence(open_marker, line)
+        if was_open or open_marker:
             continue
         level = len(line) - len(line.lstrip("#"))
         if HEADING_LINE.match(line):
+            if level > 4:
+                continue
             prose, table_header = "", []
             if level == 4:
                 requirement_number = kiro_number if ACCEPTANCE_HEADING.match(line) else ""

@@ -72,11 +72,17 @@ def elapsed_seconds(assistant: list) -> int:
     started = assistant[0][0]
     last = assistant[-1]
     finished = (last[1].get("time") or {}).get("completed") or last[0]
+    if isinstance(finished, bool) or not isinstance(finished, int):
+        raise ValueError(f"time.completed is not an integer: {finished!r}")
     return max(finished - started, 0) // 1000
 
 
+def reject_constant(name: str):
+    raise ValueError(f"non-finite number {name} in session row")
+
+
 def as_record(data: str) -> dict:
-    record = json.loads(data)
+    record = json.loads(data, parse_constant=reject_constant)
     if not isinstance(record, dict):
         raise ValueError(f"session row is not a JSON object: {data[:40]}")
     return record
@@ -151,7 +157,7 @@ def main() -> None:
         sys.exit(UNREADABLE_EXIT_CODE)
     try:
         signals = collect(arguments.db, arguments.session_id)
-    except (sqlite3.Error, ValueError, TypeError, AttributeError) as error:
+    except (sqlite3.Error, ValueError, TypeError, AttributeError, RecursionError) as error:
         print(f"session database unreadable ({type(error).__name__}): {error}", file=sys.stderr)
         sys.exit(UNREADABLE_EXIT_CODE)
     if signals["steps"] == 0:
