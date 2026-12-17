@@ -202,23 +202,38 @@ class CommandLine(unittest.TestCase):
             self.assertEqual(result.returncode, 2)
             self.assertIn("no assistant steps", result.stderr)
 
-    def test_malformed_rows_exit_unreadable(self):
-        for data in ("[1]", '{"tokens": {"input": "x"}}'):
-            with tempfile.TemporaryDirectory() as directory:
+    def test_malformed_rows_exit_unreadable_in_every_table(self):
+        legacy = ("create table message (id text, session_id text, time_created integer, time_updated integer, data text);"
+                  "create table part (id text, message_id text, session_id text, time_created integer, time_updated integer, data text);")
+        version2 = ("create table session_message (id text, session_id text, type text, seq integer, time_created integer, time_updated integer, data text);"
+                    "create table session_part (message_id text, session_id text, ordinal integer, type text, call_id text, time_created integer, time_updated integer, data text);")
+        assistant = json.dumps({"role": "assistant", "time": {"completed": 5}})
+        cases = {
+            "legacy message list": (legacy, "insert into message values ('m','s1',1,1,'[1]')"),
+            "legacy message null data": (legacy, "insert into message values ('m','s1',1,1,NULL)"),
+            "legacy message null time": (legacy, f"insert into message values ('m','s1',NULL,1,'{assistant}')"),
+            "legacy part state string": (legacy, [f"insert into message values ('m','s1',1,1,'{assistant}')", "insert into part values ('p','m','s1',1,1,'{\"type\":\"tool\",\"state\":\"oops\"}')"]),
+            "v2 message null data": (version2, "insert into session_message values ('m','s1','assistant',1,1,1,NULL)"),
+            "v2 content not a list": (version2, "insert into session_message values ('m','s1','assistant',1,1,1,'{\"content\":5}')"),
+            "v2 time not an object": (version2, "insert into session_message values ('m','s1','assistant',1,1,1,'{\"time\":5}')"),
+            "v2 completed not a number": (version2, "insert into session_message values ('m','s1','assistant',1,1,1,'{\"time\":{\"completed\":\"x\"}}')"),
+            "v2 tool state in content": (version2, "insert into session_message values ('m','s1','assistant',1,1,1,'{\"content\":[{\"type\":\"tool\",\"state\":\"x\"}]}')"),
+        }
+        for name, (schema, statements) in cases.items():
+            with self.subTest(name), tempfile.TemporaryDirectory() as directory:
                 database = Path(directory) / "opencode.db"
                 connection = sqlite3.connect(database)
-                connection.execute("create table message (id text, session_id text, time_created integer, time_updated integer, data text)")
-                connection.execute("create table part (id text, message_id text, session_id text, time_created integer, time_updated integer, data text)")
-                row = json.dumps({"role": "assistant", "tokens": {"input": "x"}}) if "tokens" in data else "[1]"
-                connection.execute("insert into message values ('m1','s1',1,1,?)", (row,))
+                connection.executescript(schema)
+                for statement in ([statements] if isinstance(statements, str) else statements):
+                    connection.execute(statement)
                 connection.commit()
                 connection.close()
                 result = subprocess.run([sys.executable, str(SCRIPT), "--db", str(database), "s1"], capture_output=True, text=True)
-                if data == "[1]":
-                    self.assertEqual(result.returncode, 2, result.stderr)
-                else:
-                    self.assertEqual(result.returncode, 0, result.stderr)
-                    self.assertEqual(json.loads(result.stdout)["first_step_input_tokens"], 0)
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertNotIn("Traceback", result.stderr)
+
+    def test_non_integer_token_counts_count_as_zero(self):
+        self.assertEqual(session_signals.input_tokens({"input": "x", "cache": {"read": 5}}), 5)
 
     def test_missing_database_exits_unreadable(self):
         result = subprocess.run([sys.executable, str(SCRIPT), "--db", "/nonexistent/opencode.db", "s1"], capture_output=True, text=True)

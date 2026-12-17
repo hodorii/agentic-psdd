@@ -199,6 +199,18 @@ class RequirementFormats(unittest.TestCase):
         text = "### Requirement 2\n1. WHEN a THEN b\n2. WHEN c THEN d\n"
         self.assertEqual(spec_text.requirement_rows(text, ["2.2"]), ["### Requirement 2", "2. WHEN c THEN d"])
 
+    def test_acceptance_criteria_title_variants_and_deeper_headings(self):
+        for title in ("#### Acceptance criteria", "#### Acceptance Criteria:", "#### Acceptance Criteria (EARS)", "#### 수용 기준"):
+            with self.subTest(title):
+                text = f"### Requirement 1\n#### Notes\nx\n{title}\n1. WHEN a THEN b\n##### Happy path\n2. WHEN c THEN d\n"
+                self.assertEqual(spec_text.requirement_rows(text, ["1.1", "1.2"])[1:], ["1. WHEN a THEN b", "2. WHEN c THEN d"])
+
+    def test_tilde_fence_and_indented_sub_list_are_not_rows(self):
+        text = "### Requirement 1\n#### Acceptance Criteria\n~~~\n1. code\n~~~\n2. WHEN a THEN b\n   1. sub item\n"
+        self.assertIn("2. WHEN a THEN b", spec_text.requirement_rows(text, ["1.2"]))
+        self.assertNotIn("1. code", spec_text.requirement_rows(text, ["1.1"]))
+        self.assertNotIn("   1. sub item", spec_text.requirement_rows(text, ["1.1"]))
+
     def test_other_deeper_headings_and_hashtags_reset_or_keep_correctly(self):
         notes = "### Requirement 1\n#### Notes\n2. not a criterion\n"
         self.assertEqual(spec_text.requirement_rows(notes, ["1.2"]), [])

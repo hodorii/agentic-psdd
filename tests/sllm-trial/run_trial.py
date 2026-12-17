@@ -56,7 +56,11 @@ def build_prompt(task: dict, condition: str, slice_text: str) -> str:
 
 def offset_requirement_ids(name: str, text: str) -> str:
     """Move the padding's requirement IDs out of the fixture's range so no brief picks up its rows or components."""
-    text = re.sub(r"(?<![\d.])(\d+)\.(\d+)(?!\d)", lambda m: f"{int(m.group(1)) + ID_OFFSET}.{m.group(2)}", text)
+    def shift(match: re.Match) -> str:
+        first = f"{int(match.group(1)) + ID_OFFSET}.{match.group(2)}"
+        return first if match.group(3) is None else f"{first}~{int(match.group(3)) + ID_OFFSET}.{match.group(4)}"
+
+    text = spec_text.ID_TOKEN.sub(shift, text)
     if name == "requirements.md":
         text = re.sub(r"(?m)^(#{1,6}\s+(?:Requirement\s+)?)(\d+)\b", lambda m: f"{m.group(1)}{int(m.group(2)) + ID_OFFSET}", text)
     return text

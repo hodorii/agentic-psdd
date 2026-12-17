@@ -6,10 +6,11 @@ from pathlib import Path
 ID_TOKEN = re.compile(r"(\d+)\.(\d+)(?:~(\d+)\.(\d+))?")
 TASK_LINE = re.compile(r"^- \[[ xX-]\]\*? ?(\d+(?:\.\d+)*)\.? (.*)$")
 HEADING_LINE = re.compile(r"^#{1,6}\s")
-ACCEPTANCE_HEADING = re.compile(r"^#{4,6}\s+(?:Acceptance Criteria|수용 기준|인수 기준)\s*$")
+ACCEPTANCE_HEADING = re.compile(r"^#{4}\s+(?:Acceptance Criteria|수용 기준|인수 기준)\b", re.IGNORECASE)
 TABLE_DATA_ROW = re.compile(r"^\|\s*\d+\.\d+\s*\|")
 KIRO_REQUIREMENT_HEADING = re.compile(r"###\s+Requirement\s+(\d+)\b")
 FENCE = "```"
+FENCE_MARKERS = (FENCE, "~~~")
 
 
 def expand_ids(text: str) -> list[str]:
@@ -99,27 +100,28 @@ def requirement_rows(requirements_text: str, ids: list[str]) -> list[str]:
     wanted = set(ids)
     rows: list[str] = []
     heading = ""
-    requirement_number = ""
+    requirement_number = kiro_number = ""
     prose = ""
     table_header: list[str] = []
     in_fence = False
     for line in requirements_text.splitlines():
-        if line.startswith(FENCE):
+        if line.startswith(FENCE_MARKERS):
             in_fence = not in_fence
-        if in_fence or line.startswith(FENCE):
+        if in_fence or line.startswith(FENCE_MARKERS):
             continue
         level = len(line) - len(line.lstrip("#"))
         if HEADING_LINE.match(line):
             prose, table_header = "", []
-            if level > 3:
-                if not ACCEPTANCE_HEADING.match(line):
-                    requirement_number = ""
+            if level == 4:
+                requirement_number = kiro_number if ACCEPTANCE_HEADING.match(line) else ""
                 continue
-            requirement_number = ""
+            if level > 4:
+                continue
+            requirement_number = kiro_number = ""
             if line.startswith("### "):
                 heading = line
                 found = KIRO_REQUIREMENT_HEADING.match(line)
-                requirement_number = found.group(1) if found else ""
+                requirement_number = kiro_number = found.group(1) if found else ""
             continue
         if line.startswith("|"):
             if not TABLE_DATA_ROW.match(line):
@@ -129,7 +131,7 @@ def requirement_rows(requirements_text: str, ids: list[str]) -> list[str]:
         match = re.match(r"^\s*(?:- |\| ?)(\d+\.\d+)\s*[:|]", line)
         row_id = match.group(1) if match else ""
         if not row_id and requirement_number:
-            numbered = re.match(r"^\s*(\d+)\.\s", line)
+            numbered = re.match(r"^(\d+)\.\s", line)
             row_id = f"{requirement_number}.{numbered.group(1)}" if numbered else ""
         if row_id in wanted:
             if heading and heading not in rows:

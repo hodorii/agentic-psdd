@@ -54,12 +54,20 @@ class BoundaryAndTimeout(unittest.TestCase):
         self.assertEqual(code, -1)
 
 
+class OffsetTokens(unittest.TestCase):
+    def test_offset_uses_the_parsers_id_tokens(self):
+        for text in ("- Requirements: R.1.1", "- Requirements: 9.9 (host 10.0.1.1)", "1.2.3.4", "- Requirements: 1.1~1.3"):
+            shifted = run_trial.offset_requirement_ids("design.md", text)
+            self.assertEqual([i for i in spec_text.expand_ids(shifted) if int(i.split(".")[0]) < run_trial.ID_OFFSET], [], shifted)
+
+
 class UnknownTask(unittest.TestCase):
     def test_unknown_task_id_stops_before_any_run(self):
-        result = subprocess.run(
-            [sys.executable, str(Path(run_trial.__file__)), "--model", "x/y", "--tasks", "1.1,9.9", "--context", "65536", "--output", tempfile.mkdtemp()],
-            capture_output=True, text=True, env={**os.environ, run_trial.BASE_URL_VARIABLE: "http://localhost:1/v1"},
-        )
+        with tempfile.TemporaryDirectory() as output:
+            result = subprocess.run(
+                [sys.executable, str(Path(run_trial.__file__)), "--model", "x/y", "--tasks", "1.1,9.9", "--context", "65536", "--output", output, "--opencode", "/nonexistent/opencode"],
+                capture_output=True, text=True, env={**os.environ, run_trial.BASE_URL_VARIABLE: "http://localhost:1/v1"},
+            )
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("9.9", result.stderr)
         self.assertEqual(result.stdout, "")

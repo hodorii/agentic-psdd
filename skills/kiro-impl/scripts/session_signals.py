@@ -151,8 +151,8 @@ def main() -> None:
         sys.exit(UNREADABLE_EXIT_CODE)
     try:
         signals = collect(arguments.db, arguments.session_id)
-    except (sqlite3.Error, ValueError) as error:
-        print(f"session database unreadable: {error}", file=sys.stderr)
+    except (sqlite3.Error, ValueError, TypeError, AttributeError) as error:
+        print(f"session database unreadable ({type(error).__name__}): {error}", file=sys.stderr)
         sys.exit(UNREADABLE_EXIT_CODE)
     if signals["steps"] == 0:
         print(f"no assistant steps for session {arguments.session_id}; the id or the database is wrong", file=sys.stderr)
