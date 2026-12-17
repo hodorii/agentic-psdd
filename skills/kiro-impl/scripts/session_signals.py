@@ -141,7 +141,7 @@ def main() -> None:
         sys.exit(UNREADABLE_EXIT_CODE)
     try:
         signals = collect(arguments.db, arguments.session_id)
-    except (sqlite3.Error, json.JSONDecodeError) as error:
+    except (sqlite3.Error, json.JSONDecodeError, AttributeError, TypeError) as error:
         print(f"session database unreadable: {error}", file=sys.stderr)
         sys.exit(UNREADABLE_EXIT_CODE)
     if signals["steps"] == 0:

@@ -106,6 +106,8 @@ def requirement_rows(requirements_text: str, ids: list[str]) -> list[str]:
         if in_fence or line.startswith(FENCE):
             continue
         if line.startswith("#"):
+            if len(line) - len(line.lstrip("#")) > 3:
+                continue
             requirement_number = ""
             prose, table_header = "", []
             if line.startswith("### "):

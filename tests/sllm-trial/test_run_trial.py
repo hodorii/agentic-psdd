@@ -64,6 +64,18 @@ class Padding(unittest.TestCase):
             spec = run_trial.padded_spec(Path(directory), padding)
             self.assertEqual(run_trial.slice_for(spec, "1.1"), run_trial.slice_for(run_trial.FIXTURE / "spec", "1.1"))
 
+    def test_table_rows_and_design_references_of_the_padding_stay_out_of_the_slice(self):
+        with tempfile.TemporaryDirectory() as directory:
+            padding = Path(directory) / "pad"
+            padding.mkdir()
+            (padding / "requirements.md").write_text("### 1. Other\n| ID | When |\n|---|---|\n| 1.1 | PADDING-TABLE-ROW |\n", encoding="utf-8")
+            (padding / "design.md").write_text("## Components\n\n### PadComp\n- Requirements: 1.1\n", encoding="utf-8")
+            (padding / "tasks.md").write_text("- [ ] 1.1 other task\n", encoding="utf-8")
+            spec = run_trial.padded_spec(Path(directory), padding)
+            text = run_trial.slice_for(spec, "1.1")
+            self.assertNotIn("PADDING-TABLE-ROW", text)
+            self.assertNotIn("PadComp", text)
+
 
 class Trial(unittest.TestCase):
     def setUp(self):

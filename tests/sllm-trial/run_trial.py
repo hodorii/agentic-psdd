@@ -24,6 +24,7 @@ import spec_text
 
 FIXTURE = HERE / "fixture"
 TRUNCATION_RATIO = 0.95
+ID_OFFSET = 9000
 PADDING_FILES = ("requirements.md", "design.md", "tasks.md")
 IMPLEMENTER_PROMPT = REPOSITORY / "skills" / "kiro-impl" / "templates" / "implementer-prompt.md"
 RUN_TIMEOUT_SECONDS = 900
@@ -53,6 +54,19 @@ def build_prompt(task: dict, condition: str, slice_text: str) -> str:
     return IMPLEMENTER_PROMPT.read_text(encoding="utf-8") + "\n\n---\n" + "\n".join(assignment) + "\n"
 
 
+def offset_requirement_ids(name: str, text: str) -> str:
+    """Move the padding's requirement IDs out of the fixture's range so no brief picks up its rows or components."""
+    def shift(match: re.Match) -> str:
+        return f"{int(match.group(1)) + ID_OFFSET}.{match.group(2)}"
+
+    if name == "requirements.md":
+        text = re.sub(r"(?m)^(- |\| ?)(\d+)\.(\d+)", lambda m: f"{m.group(1)}{int(m.group(2)) + ID_OFFSET}.{m.group(3)}", text)
+        text = re.sub(r"(?m)^(#+ )(\d+)(\.)", lambda m: f"{m.group(1)}{int(m.group(2)) + ID_OFFSET}{m.group(3)}", text)
+    if name == "design.md":
+        text = re.sub(r"(?m)^(- (?:Requirements|요구사항):)(.*)$", lambda m: m.group(1) + re.sub(r"(\d+)\.(\d+)", shift, m.group(2)), text)
+    return text
+
+
 def padded_spec(root: Path, padding: Path | None) -> Path:
     """Fixture spec with a real spec's text appended after it, so the spec is as large as a real one."""
     spec = root / "spec"
@@ -60,9 +74,7 @@ def padded_spec(root: Path, padding: Path | None) -> Path:
     if padding is not None:
         for name in PADDING_FILES:
             extra = (padding / name).read_text(encoding="utf-8")
-            if name == "requirements.md":
-                extra = re.sub(r"(?m)^(- )(\d+\.\d+)(:)", r"\1P\2\3", extra)
-                extra = re.sub(r"(?m)^(#+ )(\d+)(\.)", r"\1P\2\3", extra)
+            extra = offset_requirement_ids(name, extra)
             with open(spec / name, "a", encoding="utf-8") as handle:
                 handle.write("\n\n## Appendix (other feature, not part of the assignment)\n\n" + extra)
     return spec
@@ -187,6 +199,8 @@ def main() -> None:
     for repeat in range(1, arguments.repeats + 1):
         for task_id in arguments.tasks.split(","):
             task = spec_text.find_task(tasks_text, task_id)
+            if task is None:
+                sys.exit(f"task {task_id} not found in the fixture spec")
             for condition in arguments.conditions.split(","):
                 row = run_one(arguments.opencode, arguments.model, task, condition, repeat, arguments.output, arguments.padding_spec, arguments.context)
                 results.append(row)

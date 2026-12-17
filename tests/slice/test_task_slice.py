@@ -199,6 +199,10 @@ class RequirementFormats(unittest.TestCase):
         text = "### Requirement 2\n1. WHEN a THEN b\n2. WHEN c THEN d\n"
         self.assertEqual(spec_text.requirement_rows(text, ["2.2"]), ["### Requirement 2", "2. WHEN c THEN d"])
 
+    def test_kiro_acceptance_criteria_subheading_keeps_the_requirement_number(self):
+        text = "### Requirement 1: Login\n**Objective:** x\n#### Acceptance Criteria\n1. WHEN a THEN b\n"
+        self.assertEqual(spec_text.requirement_rows(text, ["1.1"]), ["### Requirement 1: Login", "1. WHEN a THEN b"])
+
     def test_numbered_list_outside_a_kiro_requirement_is_not_a_row(self):
         text = "### 2. Export\n- 2.1: [a] b\n\nOrder of checks:\n1. size\n"
         self.assertEqual(spec_text.requirement_rows(text, ["2.1"]), ["### 2. Export", "- 2.1: [a] b"])

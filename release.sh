@@ -34,7 +34,7 @@ LAST=$(git describe --tags --abbrev=0 2>/dev/null || true)
 echo "release: $CUR -> $NEW (since ${LAST:-the first commit})"
 git log --oneline ${LAST:+"$LAST"..}HEAD | head -40
 
-for test_file in tests/doc-lint/test_doc_lint.py tests/install/test_install.py tests/signals/test_session_signals.py tests/slice/test_task_slice.py tests/measure/test_measure_load.py; do
+for test_file in tests/doc-lint/test_doc_lint.py tests/install/test_install.py tests/signals/test_session_signals.py tests/slice/test_task_slice.py tests/measure/test_measure_load.py tests/sllm-trial/test_run_trial.py; do
   python3 -m unittest "$test_file" >/dev/null 2>&1 || die "tests failed: python3 -m unittest $test_file"
 done
 BPMN_CHECK=skills/kiro-biz-process/scripts/bpmn-check
