@@ -78,7 +78,7 @@ class Padding(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             padding = Path(directory) / "pad"
             padding.mkdir()
-            (padding / "requirements.md").write_text("### Requirement 1: Pad\n#### Acceptance Criteria\n1. WHEN PADKIRO THEN x\n\n### 요구사항 3: 패드\n#### 수용기준\n1. PADKOREAN\n\n### 2. Other\n  - 2.1: PADINDENT\n", encoding="utf-8")
+            (padding / "requirements.md").write_text("### Requirement 1: Pad\n#### Acceptance Criteria\n1. WHEN PADKIRO THEN x\n\n### 요구사항 1: 패드\n#### 수용기준\n1. PADKOREAN\n\n### 2. Other\n  - 2.1: PADINDENT\n", encoding="utf-8")
             (padding / "design.md").write_text("## Components\n\n### PadA\n- _Requirements: 1.1_\n\n### PadB\n- **Requirements:** 1.1\n", encoding="utf-8")
             (padding / "tasks.md").write_text("- [ ] 1.1 other task\n", encoding="utf-8")
             spec = run_trial.padded_spec(Path(directory), padding)

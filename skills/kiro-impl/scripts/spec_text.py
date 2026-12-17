@@ -6,7 +6,7 @@ from pathlib import Path
 ID_TOKEN = re.compile(r"(\d+)\.(\d+)(?:~(\d+)\.(\d+))?")
 TASK_LINE = re.compile(r"^- \[[ xX-]\]\*? ?(\d+(?:\.\d+)*)\.? (.*)$")
 HEADING_LINE = re.compile(r"^#{1,6}\s")
-ACCEPTANCE_HEADING = re.compile(r"^#{4}\s+\**\s*(?:Acceptance Criteria|수용\s*기준|인수\s*기준)", re.IGNORECASE)
+ACCEPTANCE_HEADING = re.compile(r"^#{4}\s+\**\s*(?:Acceptance Criteria|수용\s*기준|인수\s*기준)\b", re.IGNORECASE)
 TABLE_DATA_ROW = re.compile(r"^\|\s*\d+\.\d+\s*\|")
 KIRO_REQUIREMENT_HEADING = re.compile(r"###\s+(?:Requirement|요구사항)\s*(\d+)\b")
 FENCE = "```"
@@ -105,13 +105,19 @@ def parse_task(task_id: str, title: str, detail: list[str]) -> dict:
     }
 
 
+def has_note(acceptance_heading: str) -> bool:
+    found = ACCEPTANCE_HEADING.match(acceptance_heading)
+    return bool(found and acceptance_heading[found.end():].strip(" *:"))
+
+
 def requirement_rows(requirements_text: str, ids: list[str]) -> list[str]:
     """Rows for the wanted IDs. Handles `- N.M:` lines, `| N.M |` table rows (with the table header and the rule sentence above it) and Kiro's `### Requirement N` + numbered list.
-    A heading of level 1-3 resets the requirement number; a level-4 heading keeps it only for `#### Acceptance Criteria` (or its Korean titles); level 5 and deeper are ignored."""
+    A heading of level 1-3 resets the requirement number; a level-4 heading keeps it only for `#### Acceptance Criteria` (or its Korean titles); level 5 and deeper are ignored.
+    A row under an Acceptance Criteria heading that carries a note (for example "superseded by revision 4") comes with that heading, and the plain heading that follows a noted one is output too, so a reader can tell current rows from retired ones."""
     wanted = set(ids)
     rows: list[str] = []
     heading = ""
-    requirement_number = kiro_number = note_heading = ""
+    requirement_number = kiro_number = current_ac = emitted_heading = emitted_ac = ""
     prose = ""
     table_header: list[str] = []
     open_marker = ""
@@ -128,9 +134,9 @@ def requirement_rows(requirements_text: str, ids: list[str]) -> list[str]:
             if level == 4:
                 found = ACCEPTANCE_HEADING.match(line)
                 requirement_number = kiro_number if found else ""
-                note_heading = line if found and line[found.end():].strip(" *:") else ""
+                current_ac = line if found else ""
                 continue
-            requirement_number = kiro_number = ""
+            requirement_number = kiro_number = current_ac = ""
             if line.startswith("### "):
                 heading = line
                 found = KIRO_REQUIREMENT_HEADING.match(line)
@@ -147,10 +153,12 @@ def requirement_rows(requirements_text: str, ids: list[str]) -> list[str]:
             numbered = re.match(r"^(\d+)\.\s", line)
             row_id = f"{requirement_number}.{numbered.group(1)}" if numbered else ""
         if row_id in wanted:
-            if heading and heading not in rows:
+            if heading and heading != emitted_heading:
                 rows.append(heading)
-            if note_heading and note_heading not in rows:
-                rows.append(note_heading)
+                emitted_heading, emitted_ac = heading, ""
+            if current_ac and current_ac != emitted_ac and (has_note(current_ac) or has_note(emitted_ac)):
+                rows.append(current_ac)
+                emitted_ac = current_ac
             if line.startswith("|") and table_header:
                 for extra in [prose, *table_header]:
                     if extra and extra not in rows:

@@ -221,6 +221,21 @@ class RequirementFormats(unittest.TestCase):
         text = "### 요구사항 6: 시각\n#### 수용기준 (3판, 4판 개정으로 대체됨)\n1. 옛 문장\n"
         self.assertEqual(spec_text.requirement_rows(text, ["6.1"]), ["### 요구사항 6: 시각", "#### 수용기준 (3판, 4판 개정으로 대체됨)", "1. 옛 문장"])
 
+    def test_noted_acceptance_heading_and_the_plain_one_after_it_both_travel(self):
+        text = "### 요구사항 7: B\n#### 수용기준 (3판, 대체됨)\n1. old7\n#### 수용기준\n1. cur7\n"
+        self.assertEqual(spec_text.requirement_rows(text, ["7.1"]), ["### 요구사항 7: B", "#### 수용기준 (3판, 대체됨)", "1. old7", "#### 수용기준", "1. cur7"])
+
+    def test_note_is_repeated_for_the_next_requirement_and_does_not_leak_to_plain_lists(self):
+        text = ("### 요구사항 6\n#### 수용기준 (대체됨)\n1. old6\n### 요구사항 7\n#### 수용기준 (대체됨)\n1. old7\n"
+                "### 요구사항 8: C\n1. cur8\n")
+        rows = spec_text.requirement_rows(text, ["6.1", "7.1", "8.1"])
+        self.assertEqual(rows.count("#### 수용기준 (대체됨)"), 2)
+        self.assertEqual(rows[-2:], ["### 요구사항 8: C", "1. cur8"])
+
+    def test_heading_with_a_longer_word_is_not_acceptance_criteria(self):
+        text = "### Requirement 1\n#### Acceptance Criteriaxyz\n1. WHEN a THEN b\n#### 수용기준표\n2. WHEN c THEN d\n"
+        self.assertEqual(spec_text.requirement_rows(text, ["1.1", "1.2"]), [])
+
     def test_tilde_fence_and_indented_sub_list_are_not_rows(self):
         text = "### Requirement 1\n#### Acceptance Criteria\n~~~\n1. code\n~~~\n2. WHEN a THEN b\n   1. sub item\n"
         self.assertIn("2. WHEN a THEN b", spec_text.requirement_rows(text, ["1.2"]))
