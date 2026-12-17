@@ -111,7 +111,7 @@ def requirement_rows(requirements_text: str, ids: list[str]) -> list[str]:
     wanted = set(ids)
     rows: list[str] = []
     heading = ""
-    requirement_number = kiro_number = ""
+    requirement_number = kiro_number = note_heading = ""
     prose = ""
     table_header: list[str] = []
     open_marker = ""
@@ -126,9 +126,9 @@ def requirement_rows(requirements_text: str, ids: list[str]) -> list[str]:
                 continue
             prose, table_header = "", []
             if level == 4:
-                requirement_number = kiro_number if ACCEPTANCE_HEADING.match(line) else ""
-                continue
-            if level > 4:
+                found = ACCEPTANCE_HEADING.match(line)
+                requirement_number = kiro_number if found else ""
+                note_heading = line if found and line[found.end():].strip(" *:") else ""
                 continue
             requirement_number = kiro_number = ""
             if line.startswith("### "):
@@ -149,6 +149,8 @@ def requirement_rows(requirements_text: str, ids: list[str]) -> list[str]:
         if row_id in wanted:
             if heading and heading not in rows:
                 rows.append(heading)
+            if note_heading and note_heading not in rows:
+                rows.append(note_heading)
             if line.startswith("|") and table_header:
                 for extra in [prose, *table_header]:
                     if extra and extra not in rows:

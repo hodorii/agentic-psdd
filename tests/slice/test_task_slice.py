@@ -203,7 +203,7 @@ class RequirementFormats(unittest.TestCase):
         for title in ("#### Acceptance criteria", "#### Acceptance Criteria:", "#### Acceptance Criteria (EARS)", "#### 수용 기준"):
             with self.subTest(title):
                 text = f"### Requirement 1\n#### Notes\nx\n{title}\n1. WHEN a THEN b\n##### Happy path\n2. WHEN c THEN d\n"
-                self.assertEqual(spec_text.requirement_rows(text, ["1.1", "1.2"])[1:], ["1. WHEN a THEN b", "2. WHEN c THEN d"])
+                self.assertEqual([row for row in spec_text.requirement_rows(text, ["1.1", "1.2"]) if row[0].isdigit()], ["1. WHEN a THEN b", "2. WHEN c THEN d"])
 
     def test_korean_kiro_titles_bold_titles_and_fence_markers(self):
         cases = [
@@ -216,6 +216,10 @@ class RequirementFormats(unittest.TestCase):
         for text in cases:
             with self.subTest(text):
                 self.assertIn("1. WHEN a THEN b", spec_text.requirement_rows(text, ["1.1"]))
+
+    def test_superseded_acceptance_criteria_heading_travels_with_its_rows(self):
+        text = "### 요구사항 6: 시각\n#### 수용기준 (3판, 4판 개정으로 대체됨)\n1. 옛 문장\n"
+        self.assertEqual(spec_text.requirement_rows(text, ["6.1"]), ["### 요구사항 6: 시각", "#### 수용기준 (3판, 4판 개정으로 대체됨)", "1. 옛 문장"])
 
     def test_tilde_fence_and_indented_sub_list_are_not_rows(self):
         text = "### Requirement 1\n#### Acceptance Criteria\n~~~\n1. code\n~~~\n2. WHEN a THEN b\n   1. sub item\n"

@@ -62,7 +62,7 @@ def offset_requirement_ids(name: str, text: str) -> str:
 
     text = spec_text.ID_TOKEN.sub(shift, text)
     if name == "requirements.md":
-        text = re.sub(r"(?m)^(#{1,6}\s+(?:Requirement\s+)?)(\d+)\b", lambda m: f"{m.group(1)}{int(m.group(2)) + ID_OFFSET}", text)
+        text = re.sub(r"(?m)^(#{1,6}\s+(?:Requirement|요구사항)?\s*)(\d+)\b", lambda m: f"{m.group(1)}{int(m.group(2)) + ID_OFFSET}", text)
     return text
 
 

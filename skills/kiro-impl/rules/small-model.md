@@ -12,7 +12,7 @@ Read when a task is `_Difficulty: low` or the implementer's effective context is
 - Build it with `scripts/task_slice.py` as `SKILL.md` states. A `low` task goes to a small model only with such a brief; when the script cannot build it, pick the sections by hand and keep the budget.
 
 ## Escalation signals
-Collect after each implementer run: `scripts/session_signals.py <session-id> [--max-seconds N]` (opencode session database, read only). Exit code 10 means escalate.
+Collect after each implementer run: `scripts/session_signals.py <session-id> [--max-seconds N]` (opencode session database, read only). Exit code 10 means escalate; exit code 2 means the signals could not be read (not a clean result).
 - Context-exceeded provider errors >= 1, tool errors >= 2 (user refusals and context errors not counted), `length` finishes >= 2, or elapsed time over the limit the orchestrator set.
 - Retry loops are not recorded as such; the repeated context-exceeded errors they produce are. Prevent the first one with the preflight.
 - A server that drops the oldest input without an error (Ollama) never raises the context-exceeded signal. Pass `--context <effective context>` to `session_signals.py`: a step whose input reaches 95% of it is a `context_window_full` signal.
