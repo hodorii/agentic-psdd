@@ -199,6 +199,17 @@ class RequirementFormats(unittest.TestCase):
         text = "### Requirement 2\n1. WHEN a THEN b\n2. WHEN c THEN d\n"
         self.assertEqual(spec_text.requirement_rows(text, ["2.2"]), ["### Requirement 2", "2. WHEN c THEN d"])
 
+    def test_other_deeper_headings_and_hashtags_reset_or_keep_correctly(self):
+        notes = "### Requirement 1\n#### Notes\n2. not a criterion\n"
+        self.assertEqual(spec_text.requirement_rows(notes, ["1.2"]), [])
+        hashtag = "### Requirement 1\n#hashtag\n1. WHEN a THEN b\n"
+        self.assertEqual(spec_text.requirement_rows(hashtag, ["1.1"]), ["### Requirement 1", "1. WHEN a THEN b"])
+
+    def test_table_rule_sentence_does_not_cross_a_deeper_heading(self):
+        text = "### 1. X\nrule A\n#### Sub\n| ID | When |\n|---|---|\n| 1.1 | a |\n"
+        rows = spec_text.requirement_rows(text, ["1.1"])
+        self.assertNotIn("rule A", rows)
+
     def test_kiro_acceptance_criteria_subheading_keeps_the_requirement_number(self):
         text = "### Requirement 1: Login\n**Objective:** x\n#### Acceptance Criteria\n1. WHEN a THEN b\n"
         self.assertEqual(spec_text.requirement_rows(text, ["1.1"]), ["### Requirement 1: Login", "1. WHEN a THEN b"])

@@ -202,6 +202,24 @@ class CommandLine(unittest.TestCase):
             self.assertEqual(result.returncode, 2)
             self.assertIn("no assistant steps", result.stderr)
 
+    def test_malformed_rows_exit_unreadable(self):
+        for data in ("[1]", '{"tokens": {"input": "x"}}'):
+            with tempfile.TemporaryDirectory() as directory:
+                database = Path(directory) / "opencode.db"
+                connection = sqlite3.connect(database)
+                connection.execute("create table message (id text, session_id text, time_created integer, time_updated integer, data text)")
+                connection.execute("create table part (id text, message_id text, session_id text, time_created integer, time_updated integer, data text)")
+                row = json.dumps({"role": "assistant", "tokens": {"input": "x"}}) if "tokens" in data else "[1]"
+                connection.execute("insert into message values ('m1','s1',1,1,?)", (row,))
+                connection.commit()
+                connection.close()
+                result = subprocess.run([sys.executable, str(SCRIPT), "--db", str(database), "s1"], capture_output=True, text=True)
+                if data == "[1]":
+                    self.assertEqual(result.returncode, 2, result.stderr)
+                else:
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertEqual(json.loads(result.stdout)["first_step_input_tokens"], 0)
+
     def test_missing_database_exits_unreadable(self):
         result = subprocess.run([sys.executable, str(SCRIPT), "--db", "/nonexistent/opencode.db", "s1"], capture_output=True, text=True)
         self.assertEqual(result.returncode, 2)

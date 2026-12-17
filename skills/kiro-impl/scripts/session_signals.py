@@ -34,7 +34,7 @@ def read_rows(connection: sqlite3.Connection, session_id: str) -> tuple[list, li
     messages = connection.execute(
         "select time_created, data from message where session_id = ? order by time_created", (session_id,)
     ).fetchall()
-    messages = [(created, data) for created, data in messages if json.loads(data).get("role") == "assistant"]
+    messages = [(created, data) for created, data in messages if as_record(data).get("role") == "assistant"]
     parts = connection.execute("select data from part where session_id = ?", (session_id,)).fetchall()
     return messages, parts
 
@@ -43,7 +43,7 @@ def tool_entries(messages: list) -> list:
     """opencode 2.3 keeps tool calls inside the assistant message content instead of session_part."""
     entries = []
     for _, data in messages:
-        entries += [(json.dumps(item),) for item in json.loads(data).get("content") or [] if isinstance(item, dict) and item.get("type") == "tool"]
+        entries += [(json.dumps(item),) for item in as_record(data).get("content") or [] if isinstance(item, dict) and item.get("type") == "tool"]
     return entries
 
 
@@ -53,11 +53,11 @@ def collect(database: Path, session_id: str) -> dict:
         rows, parts = read_rows(connection, session_id)
     finally:
         connection.close()
-    assistant = [(created, json.loads(data)) for created, data in rows]
+    assistant = [(created, as_record(data)) for created, data in rows]
     return {
         "session": session_id,
         "steps": len(assistant),
-        "tool_errors": sum(1 for (data,) in parts if is_model_tool_error(json.loads(data))),
+        "tool_errors": sum(1 for (data,) in parts if is_model_tool_error(as_record(data))),
         "length_finishes": sum(1 for _, message in assistant if message.get("finish") == "length"),
         "context_exceeded": sum(1 for _, message in assistant if mentions_context_exceeded(message.get("error"))),
         "first_step_input_tokens": first_step_input(assistant, parts),
@@ -75,13 +75,23 @@ def elapsed_seconds(assistant: list) -> int:
     return max(finished - started, 0) // 1000
 
 
+def as_record(data: str) -> dict:
+    record = json.loads(data)
+    if not isinstance(record, dict):
+        raise ValueError(f"session row is not a JSON object: {data[:40]}")
+    return record
+
+
 def mentions_context_exceeded(error) -> bool:
     return error is not None and any(marker in json.dumps(error) for marker in CONTEXT_EXCEEDED_MARKERS)
 
 
-def input_tokens(tokens: dict | None) -> int:
-    tokens = tokens or {}
-    return (tokens.get("input") or 0) + ((tokens.get("cache") or {}).get("read") or 0)
+def input_tokens(tokens) -> int:
+    if not isinstance(tokens, dict):
+        return 0
+    cache = tokens.get("cache")
+    cache_read = cache.get("read") if isinstance(cache, dict) else 0
+    return sum(value for value in (tokens.get("input"), cache_read) if isinstance(value, int))
 
 
 def first_step_input(assistant: list, parts: list) -> int:
@@ -89,7 +99,7 @@ def first_step_input(assistant: list, parts: list) -> int:
         if input_tokens(message.get("tokens")):
             return input_tokens(message["tokens"])
     for (data,) in parts:
-        part = json.loads(data)
+        part = as_record(data)
         if part.get("type") == "step-finish" and input_tokens(part.get("tokens")):
             return input_tokens(part["tokens"])
     return 0
@@ -98,7 +108,7 @@ def first_step_input(assistant: list, parts: list) -> int:
 def max_step_input(assistant: list, parts: list) -> int:
     counts = [input_tokens(message.get("tokens")) for _, message in assistant]
     for (data,) in parts:
-        part = json.loads(data)
+        part = as_record(data)
         if part.get("type") == "step-finish":
             counts.append(input_tokens(part.get("tokens")))
     return max(counts, default=0)
@@ -141,7 +151,7 @@ def main() -> None:
         sys.exit(UNREADABLE_EXIT_CODE)
     try:
         signals = collect(arguments.db, arguments.session_id)
-    except (sqlite3.Error, json.JSONDecodeError, AttributeError, TypeError) as error:
+    except (sqlite3.Error, ValueError) as error:
         print(f"session database unreadable: {error}", file=sys.stderr)
         sys.exit(UNREADABLE_EXIT_CODE)
     if signals["steps"] == 0:

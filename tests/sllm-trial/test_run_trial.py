@@ -1,6 +1,7 @@
 import os
 import shutil
 import json
+import subprocess
 import stat
 import sys
 import tempfile
@@ -53,7 +54,30 @@ class BoundaryAndTimeout(unittest.TestCase):
         self.assertEqual(code, -1)
 
 
+class UnknownTask(unittest.TestCase):
+    def test_unknown_task_id_stops_before_any_run(self):
+        result = subprocess.run(
+            [sys.executable, str(Path(run_trial.__file__)), "--model", "x/y", "--tasks", "1.1,9.9", "--context", "65536", "--output", tempfile.mkdtemp()],
+            capture_output=True, text=True, env={**os.environ, run_trial.BASE_URL_VARIABLE: "http://localhost:1/v1"},
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("9.9", result.stderr)
+        self.assertEqual(result.stdout, "")
+
+
 class Padding(unittest.TestCase):
+    def test_kiro_format_indented_and_other_label_padding_stays_out_of_the_slice(self):
+        with tempfile.TemporaryDirectory() as directory:
+            padding = Path(directory) / "pad"
+            padding.mkdir()
+            (padding / "requirements.md").write_text("### Requirement 1: Pad\n#### Acceptance Criteria\n1. WHEN PADKIRO THEN x\n\n### 2. Other\n  - 2.1: PADINDENT\n", encoding="utf-8")
+            (padding / "design.md").write_text("## Components\n\n### PadA\n- _Requirements: 1.1_\n\n### PadB\n- **Requirements:** 1.1\n", encoding="utf-8")
+            (padding / "tasks.md").write_text("- [ ] 1.1 other task\n", encoding="utf-8")
+            spec = run_trial.padded_spec(Path(directory), padding)
+            text = run_trial.slice_for(spec, "1.1")
+            for marker in ("PADKIRO", "PADINDENT", "PadA", "PadB"):
+                self.assertNotIn(marker, text)
+
     def test_padded_spec_keeps_task_slices_unchanged(self):
         with tempfile.TemporaryDirectory() as directory:
             padding = Path(directory) / "pad"

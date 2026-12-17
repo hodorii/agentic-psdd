@@ -5,6 +5,8 @@ from pathlib import Path
 
 ID_TOKEN = re.compile(r"(\d+)\.(\d+)(?:~(\d+)\.(\d+))?")
 TASK_LINE = re.compile(r"^- \[[ xX-]\]\*? ?(\d+(?:\.\d+)*)\.? (.*)$")
+HEADING_LINE = re.compile(r"^#{1,6}\s")
+ACCEPTANCE_HEADING = re.compile(r"^#{4,6}\s+(?:Acceptance Criteria|수용 기준|인수 기준)\s*$")
 TABLE_DATA_ROW = re.compile(r"^\|\s*\d+\.\d+\s*\|")
 KIRO_REQUIREMENT_HEADING = re.compile(r"###\s+Requirement\s+(\d+)\b")
 FENCE = "```"
@@ -92,7 +94,8 @@ def parse_task(task_id: str, title: str, detail: list[str]) -> dict:
 
 
 def requirement_rows(requirements_text: str, ids: list[str]) -> list[str]:
-    """Rows for the wanted IDs. Handles `- N.M:` lines, `| N.M |` table rows (with the table header and the rule sentence above it) and Kiro's `### Requirement N` + numbered list."""
+    """Rows for the wanted IDs. Handles `- N.M:` lines, `| N.M |` table rows (with the table header and the rule sentence above it) and Kiro's `### Requirement N` + numbered list.
+    A heading of level 1-3 resets the requirement number; a deeper heading keeps it only for `#### Acceptance Criteria` (or its Korean titles) and resets the table context."""
     wanted = set(ids)
     rows: list[str] = []
     heading = ""
@@ -105,11 +108,14 @@ def requirement_rows(requirements_text: str, ids: list[str]) -> list[str]:
             in_fence = not in_fence
         if in_fence or line.startswith(FENCE):
             continue
-        if line.startswith("#"):
-            if len(line) - len(line.lstrip("#")) > 3:
+        level = len(line) - len(line.lstrip("#"))
+        if HEADING_LINE.match(line):
+            prose, table_header = "", []
+            if level > 3:
+                if not ACCEPTANCE_HEADING.match(line):
+                    requirement_number = ""
                 continue
             requirement_number = ""
-            prose, table_header = "", []
             if line.startswith("### "):
                 heading = line
                 found = KIRO_REQUIREMENT_HEADING.match(line)
