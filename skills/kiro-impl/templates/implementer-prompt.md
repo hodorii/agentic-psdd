@@ -16,10 +16,10 @@ Before reporting, audit each claim against a tool result from this session. Repo
 - Deliverable type: `code` | `document` | `data` | `config` | `analysis`
 - For code: whether the task is behavioral (Feature Flag Protocol) or non-behavioral
 
-## Execution Protocol (procedure appendix - the parent includes it for `low` tasks or small-context implementers; the sections above and the Status Report are the contract)
+## Execution Protocol (procedure appendix - the parent includes it for `low` tasks or small-context implementers; the sections above and the Report Contract are the contract)
 
 ### Step 1: Load Task-Relevant Context
-- Read the referenced sections of `requirements.md` and `design.md` for this task
+- Use the requirement and design sections in your brief; read the referenced sections of `requirements.md` and `design.md` only when the brief does not carry them
 - Preserve the original section numbering; do NOT invent `REQ-*`/`AC-*` aliases
 - Expand any file globs or path patterns before reading files
 - Inspect existing code patterns only in the declared boundary
@@ -76,7 +76,7 @@ If any of these cannot be determined from the spec - the requirements are too va
 - Do NOT stop at a mock, stub, placeholder, fake, or TODO-only implementation unless the task explicitly requires it
 - Prefer the minimal deliverable that satisfies the Task Brief and its verification
 
-## Status Report
+## Report Contract
 
 End your response with this structured status block:
 
