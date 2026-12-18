@@ -199,6 +199,60 @@ class RequirementFormats(unittest.TestCase):
         text = "### Requirement 2\n1. WHEN a THEN b\n2. WHEN c THEN d\n"
         self.assertEqual(spec_text.requirement_rows(text, ["2.2"]), ["### Requirement 2", "2. WHEN c THEN d"])
 
+    def test_acceptance_criteria_title_variants_and_deeper_headings(self):
+        for title in ("#### Acceptance criteria", "#### Acceptance Criteria:", "#### Acceptance Criteria (EARS)", "#### 수용 기준"):
+            with self.subTest(title):
+                text = f"### Requirement 1\n#### Notes\nx\n{title}\n1. WHEN a THEN b\n##### Happy path\n2. WHEN c THEN d\n"
+                self.assertEqual([row for row in spec_text.requirement_rows(text, ["1.1", "1.2"]) if row[0].isdigit()], ["1. WHEN a THEN b", "2. WHEN c THEN d"])
+
+    def test_korean_kiro_titles_bold_titles_and_fence_markers(self):
+        cases = [
+            "### Requirement 1\n#### 수용기준\n1. WHEN a THEN b\n",
+            "### 요구사항 1: 로그인\n#### 수용 기준\n1. WHEN a THEN b\n",
+            "### Requirement 1\n#### **Acceptance Criteria**\n1. WHEN a THEN b\n",
+            "### Requirement 1\n#### Acceptance Criteria\n```\n~~~\n```\n1. WHEN a THEN b\n",
+            "### Requirement 1\n#### Acceptance Criteria\n##### Happy path\n1. WHEN a THEN b\n",
+        ]
+        for text in cases:
+            with self.subTest(text):
+                self.assertIn("1. WHEN a THEN b", spec_text.requirement_rows(text, ["1.1"]))
+
+    def test_superseded_acceptance_criteria_heading_travels_with_its_rows(self):
+        text = "### 요구사항 6: 시각\n#### 수용기준 (3판, 4판 개정으로 대체됨)\n1. 옛 문장\n"
+        self.assertEqual(spec_text.requirement_rows(text, ["6.1"]), ["### 요구사항 6: 시각", "#### 수용기준 (3판, 4판 개정으로 대체됨)", "1. 옛 문장"])
+
+    def test_noted_acceptance_heading_and_the_plain_one_after_it_both_travel(self):
+        text = "### 요구사항 7: B\n#### 수용기준 (3판, 대체됨)\n1. old7\n#### 수용기준\n1. cur7\n"
+        self.assertEqual(spec_text.requirement_rows(text, ["7.1"]), ["### 요구사항 7: B", "#### 수용기준 (3판, 대체됨)", "1. old7", "#### 수용기준", "1. cur7"])
+
+    def test_note_is_repeated_for_the_next_requirement_and_does_not_leak_to_plain_lists(self):
+        text = ("### 요구사항 6\n#### 수용기준 (대체됨)\n1. old6\n### 요구사항 7\n#### 수용기준 (대체됨)\n1. old7\n"
+                "### 요구사항 8: C\n1. cur8\n")
+        rows = spec_text.requirement_rows(text, ["6.1", "7.1", "8.1"])
+        self.assertEqual(rows.count("#### 수용기준 (대체됨)"), 2)
+        self.assertEqual(rows[-2:], ["### 요구사항 8: C", "1. cur8"])
+
+    def test_heading_with_a_longer_word_is_not_acceptance_criteria(self):
+        text = "### Requirement 1\n#### Acceptance Criteriaxyz\n1. WHEN a THEN b\n#### 수용기준표\n2. WHEN c THEN d\n"
+        self.assertEqual(spec_text.requirement_rows(text, ["1.1", "1.2"]), [])
+
+    def test_tilde_fence_and_indented_sub_list_are_not_rows(self):
+        text = "### Requirement 1\n#### Acceptance Criteria\n~~~\n1. code\n~~~\n2. WHEN a THEN b\n   1. sub item\n"
+        self.assertIn("2. WHEN a THEN b", spec_text.requirement_rows(text, ["1.2"]))
+        self.assertNotIn("1. code", spec_text.requirement_rows(text, ["1.1"]))
+        self.assertNotIn("   1. sub item", spec_text.requirement_rows(text, ["1.1"]))
+
+    def test_other_deeper_headings_and_hashtags_reset_or_keep_correctly(self):
+        notes = "### Requirement 1\n#### Notes\n2. not a criterion\n"
+        self.assertEqual(spec_text.requirement_rows(notes, ["1.2"]), [])
+        hashtag = "### Requirement 1\n#hashtag\n1. WHEN a THEN b\n"
+        self.assertEqual(spec_text.requirement_rows(hashtag, ["1.1"]), ["### Requirement 1", "1. WHEN a THEN b"])
+
+    def test_table_rule_sentence_does_not_cross_a_deeper_heading(self):
+        text = "### 1. X\nrule A\n#### Sub\n| ID | When |\n|---|---|\n| 1.1 | a |\n"
+        rows = spec_text.requirement_rows(text, ["1.1"])
+        self.assertNotIn("rule A", rows)
+
     def test_kiro_acceptance_criteria_subheading_keeps_the_requirement_number(self):
         text = "### Requirement 1: Login\n**Objective:** x\n#### Acceptance Criteria\n1. WHEN a THEN b\n"
         self.assertEqual(spec_text.requirement_rows(text, ["1.1"]), ["### Requirement 1: Login", "1. WHEN a THEN b"])

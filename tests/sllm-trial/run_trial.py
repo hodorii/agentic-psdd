@@ -57,13 +57,12 @@ def build_prompt(task: dict, condition: str, slice_text: str) -> str:
 def offset_requirement_ids(name: str, text: str) -> str:
     """Move the padding's requirement IDs out of the fixture's range so no brief picks up its rows or components."""
     def shift(match: re.Match) -> str:
-        return f"{int(match.group(1)) + ID_OFFSET}.{match.group(2)}"
+        first = f"{int(match.group(1)) + ID_OFFSET}.{match.group(2)}"
+        return first if match.group(3) is None else f"{first}~{int(match.group(3)) + ID_OFFSET}.{match.group(4)}"
 
+    text = spec_text.ID_TOKEN.sub(shift, text)
     if name == "requirements.md":
-        text = re.sub(r"(?m)^(- |\| ?)(\d+)\.(\d+)", lambda m: f"{m.group(1)}{int(m.group(2)) + ID_OFFSET}.{m.group(3)}", text)
-        text = re.sub(r"(?m)^(#+ )(\d+)(\.)", lambda m: f"{m.group(1)}{int(m.group(2)) + ID_OFFSET}{m.group(3)}", text)
-    if name == "design.md":
-        text = re.sub(r"(?m)^(- (?:Requirements|요구사항):)(.*)$", lambda m: m.group(1) + re.sub(r"(\d+)\.(\d+)", shift, m.group(2)), text)
+        text = re.sub(r"(?m)^(#{1,6}\s+(?:Requirement|요구사항)?\s*)(\d+)\b", lambda m: f"{m.group(1)}{int(m.group(2)) + ID_OFFSET}", text)
     return text
 
 
@@ -196,11 +195,12 @@ def main() -> None:
     arguments.output.mkdir(parents=True, exist_ok=True)
     tasks_text = (FIXTURE / "spec" / "tasks.md").read_text(encoding="utf-8")
     results = []
+    selected = {task_id: spec_text.find_task(tasks_text, task_id) for task_id in arguments.tasks.split(",")}
+    missing = [task_id for task_id, task in selected.items() if task is None]
+    if missing:
+        sys.exit(f"tasks not found in the fixture spec: {', '.join(missing)}")
     for repeat in range(1, arguments.repeats + 1):
-        for task_id in arguments.tasks.split(","):
-            task = spec_text.find_task(tasks_text, task_id)
-            if task is None:
-                sys.exit(f"task {task_id} not found in the fixture spec")
+        for task_id, task in selected.items():
             for condition in arguments.conditions.split(","):
                 row = run_one(arguments.opencode, arguments.model, task, condition, repeat, arguments.output, arguments.padding_spec, arguments.context)
                 results.append(row)

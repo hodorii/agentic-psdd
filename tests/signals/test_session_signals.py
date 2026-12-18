@@ -202,6 +202,60 @@ class CommandLine(unittest.TestCase):
             self.assertEqual(result.returncode, 2)
             self.assertIn("no assistant steps", result.stderr)
 
+    def test_malformed_rows_exit_unreadable_in_every_table(self):
+        legacy = ("create table message (id text, session_id text, time_created integer, time_updated integer, data text);"
+                  "create table part (id text, message_id text, session_id text, time_created integer, time_updated integer, data text);")
+        version2 = ("create table session_message (id text, session_id text, type text, seq integer, time_created integer, time_updated integer, data text);"
+                    "create table session_part (message_id text, session_id text, ordinal integer, type text, call_id text, time_created integer, time_updated integer, data text);")
+        assistant = json.dumps({"role": "assistant", "time": {"completed": 5}})
+        cases = {
+            "legacy message list": (legacy, "insert into message values ('m','s1',1,1,'[1]')"),
+            "legacy message null data": (legacy, "insert into message values ('m','s1',1,1,NULL)"),
+            "legacy message null time": (legacy, f"insert into message values ('m','s1',NULL,1,'{assistant}')"),
+            "legacy part state string": (legacy, [f"insert into message values ('m','s1',1,1,'{assistant}')", "insert into part values ('p','m','s1',1,1,'{\"type\":\"tool\",\"state\":\"oops\"}')"]),
+            "v2 message null data": (version2, "insert into session_message values ('m','s1','assistant',1,1,1,NULL)"),
+            "v2 content not a list": (version2, "insert into session_message values ('m','s1','assistant',1,1,1,'{\"content\":5}')"),
+            "v2 time not an object": (version2, "insert into session_message values ('m','s1','assistant',1,1,1,'{\"time\":5}')"),
+            "v2 completed not a number": (version2, "insert into session_message values ('m','s1','assistant',1,1,1,'{\"time\":{\"completed\":\"x\"}}')"),
+            "v2 tool state in content": (version2, "insert into session_message values ('m','s1','assistant',1,1,1,'{\"content\":[{\"type\":\"tool\",\"state\":\"x\"}]}')"),
+        }
+        for name, (schema, statements) in cases.items():
+            with self.subTest(name), tempfile.TemporaryDirectory() as directory:
+                database = Path(directory) / "opencode.db"
+                connection = sqlite3.connect(database)
+                connection.executescript(schema)
+                for statement in ([statements] if isinstance(statements, str) else statements):
+                    connection.execute(statement)
+                connection.commit()
+                connection.close()
+                result = subprocess.run([sys.executable, str(SCRIPT), "--db", str(database), "s1"], capture_output=True, text=True)
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertNotIn("Traceback", result.stderr)
+
+    def test_nan_and_deep_nesting_exit_unreadable(self):
+        legacy = ("create table message (id text, session_id text, time_created integer, time_updated integer, data text);"
+                  "create table part (id text, message_id text, session_id text, time_created integer, time_updated integer, data text);")
+        cases = {
+            "nan completed": json.dumps({"role": "assistant"})[:-1] + ', "time": {"completed": NaN}}',
+            "huge float completed": json.dumps({"role": "assistant"})[:-1] + ', "time": {"completed": 1e400}}',
+            "bool completed": json.dumps({"role": "assistant", "time": {"completed": True}}),
+            "deep nesting": '{"role": "assistant", "error": ' + "[" * 200000 + "]" * 200000 + "}",
+        }
+        for name, data in cases.items():
+            with self.subTest(name), tempfile.TemporaryDirectory() as directory:
+                database = Path(directory) / "opencode.db"
+                connection = sqlite3.connect(database)
+                connection.executescript(legacy)
+                connection.execute("insert into message values ('m','s1',1,1,?)", (data,))
+                connection.commit()
+                connection.close()
+                result = subprocess.run([sys.executable, str(SCRIPT), "--db", str(database), "--max-seconds", "10", "s1"], capture_output=True, text=True)
+                self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+                self.assertNotIn("Traceback", result.stderr)
+
+    def test_non_integer_token_counts_count_as_zero(self):
+        self.assertEqual(session_signals.input_tokens({"input": "x", "cache": {"read": 5}}), 5)
+
     def test_missing_database_exits_unreadable(self):
         result = subprocess.run([sys.executable, str(SCRIPT), "--db", "/nonexistent/opencode.db", "s1"], capture_output=True, text=True)
         self.assertEqual(result.returncode, 2)
